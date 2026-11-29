@@ -1,0 +1,41 @@
+// Общи правила за формите. Не съдържат заявки към сървър и не записват пароли.
+
+export function validateLogin(values) {
+  const errors = {};
+  const code = values.restaurantCode?.trim() ?? '';
+  const username = values.username?.trim() ?? '';
+  const password = values.password ?? '';
+
+  if (!code) errors.restaurantCode = 'Въведи кода на ресторанта.';
+  if (!username) errors.username = 'Въведи потребителско име.';
+  if (!password) errors.password = 'Въведи парола.';
+  return errors;
+}
+
+export function validateRestaurantRegistration(values) {
+  const errors = {};
+  const restaurantName = values.restaurantName?.trim() ?? '';
+  const ownerName = values.ownerName?.trim() ?? '';
+  const username = values.username?.trim() ?? '';
+  const password = values.password ?? '';
+  const confirmPassword = values.confirmPassword ?? '';
+
+  if (restaurantName.length < 2) {
+    errors.restaurantName = 'Името на ресторанта трябва да е поне 2 символа.';
+  }
+  if (ownerName.length < 2) {
+    errors.ownerName = 'Въведи име на собственика (поне 2 символа).';
+  }
+  if (!/^[A-Za-z0-9._-]{3,24}$/.test(username)) {
+    errors.username = 'Използвай 3–24 латински букви, цифри, точка, _ или -.';
+  }
+  if (password.length < 8) {
+    errors.password = 'Паролата трябва да е поне 8 символа.';
+  }
+  if (!confirmPassword) {
+    errors.confirmPassword = 'Потвърди паролата.';
+  } else if (password !== confirmPassword) {
+    errors.confirmPassword = 'Двете пароли не съвпадат.';
+  }
+  return errors;
+}
