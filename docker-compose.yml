@@ -7,8 +7,6 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       # Connection string for the SQL Server database; SqlServer running on default port 1433 in the db service container
       # ConnectionStrings__DefaultConnection: "Server=db,1433;Database=RestaurantOrderCoordination;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
-    ports:
-      - "8080:8080"
     # depends_on:
     #   - db
 
