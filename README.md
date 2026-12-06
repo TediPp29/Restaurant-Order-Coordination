@@ -8,4 +8,4 @@ Copy `.env.example` to `.env`, then run:
 docker compose up --build -d
 ```
 
-Frontend: `http://localhost:5173`
+Frontend: `http://localhost:5173`. Api and DB are exposed for development purposes.
