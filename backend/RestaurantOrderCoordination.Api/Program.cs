@@ -2,20 +2,18 @@ using RestaurantOrderCoordination.Api.Hubs;
 using RestaurantOrderCoordination.Application.Interfaces;
 using RestaurantOrderCoordination.Application.Notifications;
 using RestaurantOrderCoordination.Infrastructure.Notifications;
+using RestaurantOrderCoordination.Infrastructure.Integrations.TheMealDb;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-var clientOrigins = builder.Configuration.GetSection("ClientOrigins").Get<string[]>() ?? []; // Retrieve client origins or default to an empty array
-builder.Services.AddCors(options =>
+builder.Services.AddHttpClient("MealDbClient", client =>
 {
-    options.AddPolicy("ReactClient", policy =>
-    {
-        if (clientOrigins.Length > 0)
-            policy.WithOrigins(clientOrigins).AllowAnyHeader().AllowAnyMethod();
-    });
+    client.BaseAddress = new Uri("https://www.themealdb.com/api/json/v1/1/");
+    client.Timeout = TimeSpan.FromSeconds(10);
 });
+builder.Services.AddScoped<IMealDbService, MealDbService>();
 
 builder.Services.AddSignalR();
 builder.Services.AddScoped<IOrderAccessChecker, OrderAccessChecker>();
@@ -34,8 +32,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
-app.UseCors("ReactClient");
 app.UseAuthorization();
 
 app.MapControllers();

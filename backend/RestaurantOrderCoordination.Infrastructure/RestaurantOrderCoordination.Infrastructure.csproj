@@ -7,8 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\RestaurantOrderCoordination.Domain\RestaurantOrderCoordination.Domain.csproj" />
     <ProjectReference Include="..\RestaurantOrderCoordination.Application\RestaurantOrderCoordination.Application.csproj" />
   </ItemGroup>
 
-
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  
 </Project>

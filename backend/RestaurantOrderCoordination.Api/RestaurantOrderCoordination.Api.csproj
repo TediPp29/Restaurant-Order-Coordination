@@ -11,5 +11,4 @@
     <ProjectReference Include="..\RestaurantOrderCoordination.Application\RestaurantOrderCoordination.Application.csproj" />
     <ProjectReference Include="..\RestaurantOrderCoordination.Infrastructure\RestaurantOrderCoordination.Infrastructure.csproj" />
   </ItemGroup>
-
 </Project>
