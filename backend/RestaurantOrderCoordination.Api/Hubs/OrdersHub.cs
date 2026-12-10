@@ -6,7 +6,8 @@ namespace RestaurantOrderCoordination.Api.Hubs;
 
 public sealed class OrdersHub(IOrderAccessChecker orderAccessChecker) : Hub<IOrdersClient>
 {
-    
+    // When a client connects, the hub checks the user's roles 
+    // and adds them to the appropriate groups (Kitchen, Waiters, Managers).
     public override async Task OnConnectedAsync()
     {
         if (Context.User?.IsInRole("Chef") == true)
@@ -20,7 +21,8 @@ public sealed class OrdersHub(IOrderAccessChecker orderAccessChecker) : Hub<IOrd
 
         await base.OnConnectedAsync();
     }
-
+    //If allowed, the hub adds that connection to the order:{id} group and returns true; 
+    // otherwise, it returns false without joining the group
     public async Task<bool> JoinOrderGroup(int orderId)
     {
         if (!await orderAccessChecker.HasAccessAsync(Context.User, orderId, Context.ConnectionAborted))

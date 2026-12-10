@@ -4,23 +4,6 @@ using RestaurantOrderCoordination.Domain.Models;
 
 namespace RestaurantOrderCoordination.Application.Services;
 
-/// <summary>
-/// Празна реализация на INotificationService. Работи, докато не е регистрирана SignalR реализацията
-/// на Човек 3 (NotificationService) - така API-то се стартира и без нея.
-/// </summary>
-public sealed class NullNotificationService : INotificationService
-{
-    public Task PublishOrderUpdatedAsync(int orderId, CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
-
-    public Task PublishOrderUpdatedAsync(
-        int orderId,
-        OrderStatus status,
-        double? estimatedMinutes,
-        CancellationToken cancellationToken = default) =>
-        Task.CompletedTask;
-}
-
 internal static class NotificationHelper
 {
     /// <summary>

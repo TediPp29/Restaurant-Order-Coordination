@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.SignalR;
 using RestaurantOrderCoordination.Application.DTOs;
 using RestaurantOrderCoordination.Application.Interfaces;
+using RestaurantOrderCoordination.Application.Notifications;
 using RestaurantOrderCoordination.Domain.Models;
 
-namespace RestaurantOrderCoordination.Application.Notifications;
+namespace RestaurantOrderCoordination.Application.Services;
 
 public sealed class NotificationService(IHubContext hubContext) : INotificationService
 {
@@ -12,7 +13,7 @@ public sealed class NotificationService(IHubContext hubContext) : INotificationS
         {
             OrderId = orderId,
             ChangedAt = DateTimeOffset.UtcNow
-        });
+        }, cancellationToken);
 
     public Task PublishOrderUpdatedAsync(
         int orderId,
@@ -25,14 +26,17 @@ public sealed class NotificationService(IHubContext hubContext) : INotificationS
             Status = status,
             EstimatedMinutes = estimatedMinutes,
             ChangedAt = DateTimeOffset.UtcNow
-        });
+        }, cancellationToken);
 
-    private Task PublishAsync(OrderStatusChangedEvent update) =>
+    // Publishes the order status change to the SignalR hub, 
+    // notifying both the specific order group 
+    // and ALL staff groups (Kitchen, Waiters, Managers).
+    private Task PublishAsync(OrderStatusChangedEvent update, CancellationToken cancellationToken) =>
         Task.WhenAll(
             hubContext.Clients
                 .Group(OrdersGroups.Order(update.OrderId))
-                .SendCoreAsync("OrderStatusChanged", [update], cancellationToken: default),
+                .SendAsync("OrderStatusChanged", update, cancellationToken),
             hubContext.Clients
                 .Groups([OrdersGroups.Kitchen, OrdersGroups.Waiters, OrdersGroups.Managers])
-                .SendCoreAsync("OrderStatusChanged", [update], cancellationToken: default));
+                .SendAsync("OrderStatusChanged", update, cancellationToken));
 }
