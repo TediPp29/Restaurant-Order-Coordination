@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using RestaurantOrderCoordination.Application.Interfaces;
 using RestaurantOrderCoordination.Infrastructure.Integrations.TheMealDb;
-using RestaurantOrderCoordination.Infrastructure.Notifications;
 
 namespace RestaurantOrderCoordination.Infrastructure;
 
@@ -15,7 +14,6 @@ public static class InfrastructureDependencyInjection
             client.Timeout = TimeSpan.FromSeconds(10);
         });
         services.AddScoped<IMealDbService, MealDbService>();
-        services.AddScoped<IOrderAccessChecker, OrderAccessChecker>();
 
         return services;
     }

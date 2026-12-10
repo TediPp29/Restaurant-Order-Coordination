@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
+using RestaurantOrderCoordination.Api.Hubs.Authorization;
 using RestaurantOrderCoordination.Application.Interfaces;
 using RestaurantOrderCoordination.Application.Notifications;
 

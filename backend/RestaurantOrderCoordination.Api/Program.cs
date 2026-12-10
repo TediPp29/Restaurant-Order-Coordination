@@ -1,5 +1,7 @@
 using RestaurantOrderCoordination.Api.Hubs;
+using RestaurantOrderCoordination.Api.Hubs.Authorization;
 using RestaurantOrderCoordination.Application;
+using RestaurantOrderCoordination.Application.Interfaces;
 using RestaurantOrderCoordination.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +12,7 @@ builder.Services.AddSignalR();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
+builder.Services.AddScoped<IOrderAccessChecker, OrderAccessChecker>();
 builder.Services.AddControllers();
 
 var app = builder.Build();
