@@ -105,11 +105,16 @@ const connection = new HubConnectionBuilder()
   .build();
 
 connection.on('OrderStatusChanged', update => {
-  // update is the payload recieved from the api when an update occurs
-  // use it to update the frontend
-  // api and frontend should agree how the payload should look
+//  handler for when order status change is recieved
+//  payload example:
+//  {
+//    "orderId": 22,
+//    "status": 2,
+//    "changedAt": "2026-12-10T06:40:00Z",
+//    "estimatedMinutes": 12.5
+//   }
 });
 
 await connection.start();
-await connection.invoke('JoinOrder', 42);
+await connection.invoke('JoinOrderGroup', 2);
 ```
