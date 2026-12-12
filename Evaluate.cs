@@ -1,105 +1,170 @@
-﻿
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Collections.Generic;
 
-string inputPath =
-    @"C:\PredictionData\splitData\testing_30_percent.csv";
+if (args.Length > 2)
+    throw new ArgumentException("Usage: Evaluate [testingCsv] [outputCsv]");
 
-string outputPath =
-    @"C:\PredictionData\splitData\evaluation_results.csv";
+var inputPath = args.Length >= 1
+    ? Path.GetFullPath(args[0])
+    : Path.Combine(FindRepositoryRoot(), "testing_30_percent.csv");
+var outputPath = args.Length >= 2
+    ? Path.GetFullPath(args[1])
+    : Path.Combine(Path.GetDirectoryName(inputPath)!, "evaluation_results.csv");
+
+if (!File.Exists(inputPath))
+    throw new FileNotFoundException("Testing CSV file was not found. Run SplitData first or pass a path.", inputPath);
 
 var lines = File.ReadAllLines(inputPath);
+if (lines.Length < 2)
+    throw new InvalidDataException("The testing CSV must contain a header and at least one case.");
 
-var header = lines[0].Split(',');
+var header = lines[0].TrimStart('\uFEFF').Split(',');
+var indices = header
+    .Select((name, index) => (name, index))
+    .ToDictionary(item => item.name.Trim(), item => item.index, StringComparer.OrdinalIgnoreCase);
 
-int Index(string name) =>
-    Array.IndexOf(header, name);
+int RequiredIndex(string name) => indices.TryGetValue(name, out var index)
+    ? index
+    : throw new InvalidDataException($"Required column '{name}' is missing.");
 
-int dish1Index = Index("Dish1Minutes");
-int dish2Index = Index("Dish2Minutes");
-int dish3Index = Index("Dish3Minutes");
-int waitingIndex = Index("WaitingOrders");
-int loadIndex = Index("KitchenLoadLevel");
-int actualIndex = Index("ActualPreparationMinutes");
+var idIndex = RequiredIndex("CaseId");
+var dishCountIndex = RequiredIndex("DishCount");
+var dishIndices = Enumerable.Range(1, 4).Select(number => RequiredIndex($"Dish{number}Minutes")).ToArray();
+var waitingIndex = RequiredIndex("WaitingOrders");
+var loadIndex = RequiredIndex("KitchenLoadLevel");
+var actualIndex = RequiredIndex("ActualPreparationMinutes");
+var dataTypeIndex = RequiredIndex("DataType");
 
-if (new[] { dish1Index, dish2Index, dish3Index,
-            waitingIndex, loadIndex, actualIndex }.Any(x => x < 0))
+var resultLines = new List<string>
 {
-    throw new Exception("Missing col");
-}
-
-double Parse(string value) =>
-    double.Parse(value, CultureInfo.InvariantCulture);
-
-var results = new List<string>
-{
-    "CaseId,ActualMinutes,OurPrediction,BaselinePrediction"
+    "CaseId,DataType,ActualMinutes,OurPrediction,BaselinePrediction"
 };
+var errorsByType = new Dictionary<string, (double Formula, double Baseline, int Count)>(StringComparer.OrdinalIgnoreCase);
 
-double totalErrorOur = 0;
-double totalErrorBaseline = 0;
-int count = 0;
-
-foreach (var line in lines.Skip(1))
+for (var lineIndex = 1; lineIndex < lines.Length; lineIndex++)
 {
-    var columns = line.Split(',');
-
-    var preparationTimes = new[]
-    {
-        Parse(columns[dish1Index]),
-        Parse(columns[dish2Index]),
-        Parse(columns[dish3Index])
-    }.Where(x => x > 0).ToArray();
-
-    if (preparationTimes.Length == 0)
+    if (string.IsNullOrWhiteSpace(lines[lineIndex]))
         continue;
 
-    double actual = Parse(columns[actualIndex]);
-    int waiting = int.Parse(columns[waitingIndex]);
-    int load = int.Parse(columns[loadIndex]);
+    var columns = lines[lineIndex].Split(',');
+    if (columns.Length != header.Length)
+        throw new InvalidDataException(
+            $"Line {lineIndex + 1} has {columns.Length} fields; expected {header.Length}.");
 
-    double maxPreparation = preparationTimes.Max();
+    var caseId = columns[idIndex].Trim();
+    if (caseId.Length == 0)
+        throw new InvalidDataException($"Line {lineIndex + 1} has an empty CaseId.");
 
-    double multiplier = load switch
+    var preparationTimes = dishIndices
+        .Select(index => ParseDouble(columns[index], lineIndex + 1, header[index]))
+        .ToArray();
+    if (preparationTimes.Any(time => time < 0))
+        throw new InvalidDataException($"Line {lineIndex + 1} contains a negative preparation time.");
+
+    var nonzeroTimes = preparationTimes.Where(time => time > 0).ToArray();
+    var dishCount = ParseInt(columns[dishCountIndex], lineIndex + 1, "DishCount");
+    if (dishCount is < 1 or > 4 || nonzeroTimes.Length != dishCount)
+        throw new InvalidDataException(
+            $"Line {lineIndex + 1}: DishCount is {dishCount}, but {nonzeroTimes.Length} preparation times are present.");
+
+    var waitingOrders = ParseInt(columns[waitingIndex], lineIndex + 1, "WaitingOrders");
+    if (waitingOrders < 0)
+        throw new InvalidDataException($"Line {lineIndex + 1} contains a negative WaitingOrders value.");
+
+    var loadLevel = ParseInt(columns[loadIndex], lineIndex + 1, "KitchenLoadLevel");
+    var multiplier = loadLevel switch
     {
         1 => 1.00,
         2 => 1.20,
         3 => 1.50,
-        _ => throw new Exception("Wrong Kitchen Load Level.")
+        _ => throw new InvalidDataException($"Line {lineIndex + 1}: KitchenLoadLevel must be 1, 2, or 3.")
     };
 
-    double ourPrediction =
-        maxPreparation * multiplier + waiting * 2;
+    var actual = ParseDouble(columns[actualIndex], lineIndex + 1, "ActualPreparationMinutes");
+    if (actual <= 0)
+        throw new InvalidDataException($"Line {lineIndex + 1} must have a positive actual preparation time.");
 
-    double baselinePrediction = maxPreparation;
+    var dataType = columns[dataTypeIndex].Trim();
+    if (dataType.Length == 0)
+        throw new InvalidDataException($"Line {lineIndex + 1} has an empty DataType.");
 
-    totalErrorOur += Math.Abs(actual - ourPrediction);
-    totalErrorBaseline += Math.Abs(actual - baselinePrediction);
+    var baseTime = nonzeroTimes.Max();
+    var formulaPrediction = baseTime * multiplier + waitingOrders * 2.0;
+    var baselinePrediction = baseTime;
+    var errors = errorsByType.GetValueOrDefault(dataType);
+    errorsByType[dataType] = (
+        errors.Formula + Math.Abs(actual - formulaPrediction),
+        errors.Baseline + Math.Abs(actual - baselinePrediction),
+        errors.Count + 1);
 
-    results.Add(
-        $"{columns[0]},{actual:F2},{ourPrediction:F2},{baselinePrediction:F2}");
-
-    count++;
+    resultLines.Add(string.Join(
+        ",",
+        new[]
+        {
+            caseId,
+            dataType,
+            actual.ToString("F2", CultureInfo.InvariantCulture),
+            formulaPrediction.ToString("F2", CultureInfo.InvariantCulture),
+            baselinePrediction.ToString("F2", CultureInfo.InvariantCulture)
+        }));
 }
 
-double maeOur = totalErrorOur / count;
-double maeBaseline = totalErrorBaseline / count;
+if (errorsByType.Count == 0)
+    throw new InvalidDataException("No valid test cases were found.");
 
-File.WriteAllLines(outputPath, results);
+var outputDirectory = Path.GetDirectoryName(outputPath);
+if (!string.IsNullOrEmpty(outputDirectory))
+    Directory.CreateDirectory(outputDirectory);
+File.WriteAllLines(outputPath, resultLines);
 
-Console.WriteLine($"Count test cases: {count}");
-Console.WriteLine($"MAE our: {maeOur:F2} min");
-Console.WriteLine($"MAE Baseline: {maeBaseline:F2} min");
+foreach (var (dataType, errors) in errorsByType.OrderBy(item => item.Key, StringComparer.OrdinalIgnoreCase))
+{
+    var formulaMae = errors.Formula / errors.Count;
+    var baselineMae = errors.Baseline / errors.Count;
+    Console.WriteLine($"{dataType} cases: {errors.Count}");
+    Console.WriteLine($"Formula MAE: {formulaMae.ToString("F2", CultureInfo.InvariantCulture)} min");
+    Console.WriteLine($"Baseline MAE: {baselineMae.ToString("F2", CultureInfo.InvariantCulture)} min");
+    Console.WriteLine(formulaMae < baselineMae
+        ? "Formula has lower MAE on this evaluation set."
+        : formulaMae > baselineMae
+            ? "Baseline has lower MAE on this evaluation set."
+            : "Both methods have equal MAE on this evaluation set.");
+    if (dataType.Contains("SYNTHETIC", StringComparison.OrdinalIgnoreCase))
+        Console.WriteLine("Synthetic data only; this MAE is not evidence of real-world accuracy.");
+    Console.WriteLine();
+}
 
-Console.WriteLine();
+Console.WriteLine($"Results written to: {outputPath}");
 
-if (maeOur < maeBaseline)
-    Console.WriteLine("Our is better");
-else if (maeOur > maeBaseline)
-    Console.WriteLine("Baseline is better");
-else
-    Console.WriteLine("Equal MAE.");
+static double ParseDouble(string value, int lineNumber, string fieldName)
+{
+    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ||
+        !double.IsFinite(result))
+        throw new InvalidDataException($"Line {lineNumber}: '{fieldName}' must be a finite number.");
+    return result;
+}
 
+static int ParseInt(string value, int lineNumber, string fieldName)
+{
+    if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result))
+        throw new InvalidDataException($"Line {lineNumber}: '{fieldName}' must be an integer.");
+    return result;
+}
+
+static string FindRepositoryRoot()
+{
+    foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+    {
+        for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "prediction_test_cases.csv")))
+                return directory.FullName;
+        }
+    }
+
+    throw new DirectoryNotFoundException(
+        "Could not locate prediction_test_cases.csv. Pass the input CSV path explicitly.");
+}
