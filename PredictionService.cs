@@ -1,53 +1,71 @@
-namespace PredictionModule;
+using RestaurantOrderCoordination.Application.Interfaces;
 
-public sealed class PredictionService
+namespace RestaurantOrderCoordination.Application.Services;
+
+public class ReferencePredictionService : IPredictionService
 {
-    private const double QueueDelayPerWaitingOrder = 2.0;
+    private const decimal QueueMinutesPerOrder = 2m;
 
-    public PredictionResult Predict(OrderPredictionInput input)
+    public double Calculate(
+        IReadOnlyList<double> preparationTimesMinutes,
+        int waitingOrders,
+        int kitchenLoadLevel)
     {
-        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(preparationTimesMinutes);
 
-        if (input.PreparationTimesMinutes is null ||
-            input.PreparationTimesMinutes.Count == 0)
+        if (preparationTimesMinutes.Count == 0)
+            throw new ArgumentException("An order must contain at least one dish.", nameof(preparationTimesMinutes));
+        if (waitingOrders < 0)
+            throw new ArgumentOutOfRangeException(nameof(waitingOrders), "The waiting-order count cannot be negative.");
+
+        decimal multiplier = kitchenLoadLevel switch
         {
-            throw new ArgumentException(
-                "The order should contains one or more meals.",
-                nameof(input));
-        }
-
-        if (input.PreparationTimesMinutes.Any(t => !double.IsFinite(t) || t <= 0))
-        {
-            throw new ArgumentException(
-                "Preparation time should be valid and positive number.",
-                nameof(input));
-        }
-
-        if (input.WaitingOrders < 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(input.WaitingOrders), "Count of the waiting orders should be positive");
-
-        if (input.KitchenLoadLevel is < 1 or > 3)
-            throw new ArgumentOutOfRangeException(
-                nameof(input.KitchenLoadLevel), "Kitchen Load Level should be 1, 2 or 3.");
-
-        double baseTime = input.PreparationTimesMinutes.Max();
-
-        double loadMultiplier = input.KitchenLoadLevel switch
-        {
-            1 => 1.00,
-            2 => 1.20,
-            3 => 1.50,
-            _ => throw new InvalidOperationException("Invalid value.")
+            1 => 1.00m,
+            2 => 1.20m,
+            3 => 1.50m,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(kitchenLoadLevel), "Kitchen load level must be 1, 2, or 3.")
         };
 
-        double queueDelay = input.WaitingOrders * QueueDelayPerWaitingOrder;
-        double estimate = baseTime * loadMultiplier + queueDelay;
+        double maximumMinutes = 0;
+        for (var index = 0; index < preparationTimesMinutes.Count; index++)
+        {
+            var minutes = preparationTimesMinutes[index];
+            if (!double.IsFinite(minutes) || minutes <= 0)
+                throw new ArgumentOutOfRangeException(
+                    nameof(preparationTimesMinutes),
+                    $"Preparation time at index {index} must be finite and greater than zero.");
 
-        return new PredictionResult(
-            Math.Round(estimate, 2),
-            baseTime,
-            loadMultiplier,
-            queueDelay);
+            if (minutes > maximumMinutes)
+                maximumMinutes = minutes;
+        }
+
+        decimal baseTime;
+        try
+        {
+            baseTime = (decimal)maximumMinutes;
+            if (baseTime <= 0)
+                throw new OverflowException();
+        }
+        catch (OverflowException)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(preparationTimesMinutes),
+                "The maximum preparation time is outside the supported numeric range.");
+        }
+
+        decimal estimate;
+        try
+        {
+            estimate = baseTime * multiplier + QueueMinutesPerOrder * waitingOrders;
+        }
+        catch (OverflowException)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(preparationTimesMinutes),
+                "The resulting estimate is outside the supported numeric range.");
+        }
+
+        return (double)estimate;
     }
 }
