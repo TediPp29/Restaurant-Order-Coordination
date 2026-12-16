@@ -1,11 +1,17 @@
 using System.Security.Claims;
 using RestaurantOrderCoordination.Api.Hubs.Authorization;
+using RestaurantOrderCoordination.Domain.Models;
+using RestaurantOrderCoordination.Tests.Fakes;
 
 namespace RestaurantOrderCoordination.Tests;
 
 public sealed class OrderAccessCheckerTests
 {
-    private readonly OrderAccessChecker _checker = new();
+    private readonly InMemoryStore _store = new();
+    private readonly OrderAccessChecker _checker;
+
+    public OrderAccessCheckerTests() =>
+        _checker = new OrderAccessChecker(new FakeOrderRepository(_store));
 
     [Fact]
     public async Task HasAccessAsync_ReturnsFalseForUnauthenticatedUser()
@@ -28,17 +34,41 @@ public sealed class OrderAccessCheckerTests
     }
 
     [Fact]
-    public async Task HasAccessAsync_AllowsMatchingOrderAccessClaim()
+    public async Task HasAccessAsync_AllowsCustomerWhoOwnsOrder()
     {
-        var user = CreateUser(new Claim("order_access", "12, 42,99"));
+        _store.Orders.Add(new Order { Id = 42, UserId = 7 });
+        var user = CreateUser(
+            new Claim(ClaimTypes.NameIdentifier, "7"),
+            new Claim(ClaimTypes.Role, "Customer"));
 
         Assert.True(await _checker.HasAccessAsync(user, 42));
     }
 
     [Fact]
-    public async Task HasAccessAsync_DeniesWhenOrderAccessClaimDoesNotMatch()
+    public async Task HasAccessAsync_DeniesCustomerWhoDoesNotOwnOrderEvenWithOrderAccessClaim()
     {
-        var user = CreateUser(new Claim("order_access", "12,not-an-order,99"));
+        _store.Orders.Add(new Order { Id = 42, UserId = 7 });
+        var user = CreateUser(
+            new Claim(ClaimTypes.NameIdentifier, "8"),
+            new Claim(ClaimTypes.Role, "Customer"),
+            new Claim("order_access", "42"));
+
+        Assert.False(await _checker.HasAccessAsync(user, 42));
+    }
+
+    [Fact]
+    public async Task HasAccessAsync_DeniesWhenOrderDoesNotExist()
+    {
+        var user = CreateUser(new Claim(ClaimTypes.NameIdentifier, "7"));
+
+        Assert.False(await _checker.HasAccessAsync(user, 42));
+    }
+
+    [Fact]
+    public async Task HasAccessAsync_DeniesWhenUserIdClaimIsInvalid()
+    {
+        _store.Orders.Add(new Order { Id = 42, UserId = 7 });
+        var user = CreateUser(new Claim(ClaimTypes.NameIdentifier, "not-a-user-id"));
 
         Assert.False(await _checker.HasAccessAsync(user, 42));
     }
