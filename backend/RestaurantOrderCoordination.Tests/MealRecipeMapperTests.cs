@@ -6,7 +6,7 @@ namespace RestaurantOrderCoordination.Tests;
 public class MealRecipeMapperTests
 {
     [Fact]
-    public void ToDish_MapsMealAndLocalMenuValues()
+    public void ToSaveDishRequest_MapsMealAndLocalMenuValues()
     {
         var meal = new MealDto
         {
@@ -16,35 +16,34 @@ public class MealRecipeMapperTests
             ThumbnailUrl = "https://example.test/meal.jpg"
         };
 
-        var dish = MealRecipeMapper.ToDish(meal, price: 12.50m, preparationTimeMinutes: 30);
+        var request = MealRecipeMapper.ToSaveDishRequest(meal, price: 12.50m, preparationTimeMinutes: 30);
 
-        Assert.Equal("52772", dish.ExternalId);
-        Assert.Equal("Teriyaki Chicken", dish.Name);
-        Assert.Equal("Bake until cooked.", dish.Description);
-        Assert.Equal(12.50m, dish.Price);
-        Assert.Equal(30, dish.PreparationTimeMinutes);
-        Assert.True(dish.IsAvailable);
-        Assert.Equal("https://example.test/meal.jpg", dish.ImageUrl);
-        Assert.Equal(0, dish.Id);
+        Assert.Equal("52772", request.ExternalId);
+        Assert.Equal("Teriyaki Chicken", request.Name);
+        Assert.Equal("Bake until cooked.", request.Description);
+        Assert.Equal(12.50m, request.Price);
+        Assert.Equal(30, request.PreparationTimeMinutes);
+        Assert.True(request.IsAvailable);
+        Assert.Equal("https://example.test/meal.jpg", request.ImageUrl);
     }
 
     [Fact]
-    public void ToDish_RejectsMissingMealId()
+    public void ToSaveDishRequest_RejectsMissingMealId()
     {
         var meal = new MealDto { Name = "Teriyaki Chicken" };
 
         Assert.Throws<ArgumentException>(
-            () => MealRecipeMapper.ToDish(meal, price: 12.50m, preparationTimeMinutes: 30));
+            () => MealRecipeMapper.ToSaveDishRequest(meal, price: 12.50m, preparationTimeMinutes: 30));
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void ToDish_RejectsNonPositivePreparationTime(int preparationTimeMinutes)
+    public void ToSaveDishRequest_RejectsNonPositivePreparationTime(int preparationTimeMinutes)
     {
         var meal = new MealDto { IdMeal = "52772", Name = "Teriyaki Chicken" };
 
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => MealRecipeMapper.ToDish(meal, price: 12.50m, preparationTimeMinutes));
+            () => MealRecipeMapper.ToSaveDishRequest(meal, price: 12.50m, preparationTimeMinutes));
     }
 }

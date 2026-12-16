@@ -1,11 +1,10 @@
-using RestaurantOrderCoordination.Domain.Models;
 using RestaurantOrderCoordination.Application.DTOs;
 
 namespace RestaurantOrderCoordination.Infrastructure.Integrations.TheMealDb;
 
 public static class MealRecipeMapper
 {
-    public static Dish ToDish(
+    public static SaveDishRequest ToSaveDishRequest(
         MealDto meal,
         decimal price,
         int preparationTimeMinutes)
@@ -34,15 +33,13 @@ public static class MealRecipeMapper
                 "Preparation time must be greater than zero.");
         }
 
-        return new Dish
-        {
-            Name = meal.Name.Trim(),
-            Description = meal.Instructions,
-            PreparationTimeMinutes = preparationTimeMinutes,
-            Price = price,
-            IsAvailable = true,
-            ImageUrl = meal.ThumbnailUrl,
-            ExternalId = meal.IdMeal.Trim()
-        };
+        return new SaveDishRequest(
+            meal.Name.Trim(),
+            meal.Instructions,
+            preparationTimeMinutes,
+            price,
+            true,
+            meal.ThumbnailUrl,
+            meal.IdMeal.Trim());
     }
 }

@@ -14,6 +14,7 @@ public static class InfrastructureDependencyInjection
             client.Timeout = TimeSpan.FromSeconds(10);
         });
         services.AddScoped<IMealDbService, MealDbService>();
+        services.AddScoped<IMealDbCatalogService, MealDbCatalogService>();
 
         return services;
     }
