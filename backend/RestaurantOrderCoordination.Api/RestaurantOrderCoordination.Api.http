@@ -1,6 +1,102 @@
-@RestaurantOrderCoordination.Api_HostAddress = http://localhost:5245
+# Заявки за ръчно тестване на API-то (Visual Studio / Rider / VS Code с REST Client).
+# Преди това: стартирай API-то с профил "https". В Development паролата на демо потребителите е Demo12345!
+# (от appsettings.Development.json). Ако си задал друга в user-secrets, смени я в заявки 1, 2 и 3.
+# Пусни първо заявки 1, 2 и 3 (вход): токените се четат от техните отговори.
 
-GET {{RestaurantOrderCoordination.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = https://localhost:7165
 
-###
+### 1. Вход като управител
+# @name loginManager
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "manager", "password": "Demo12345!" }
+
+### 2. Вход като сервитьор
+# @name loginWaiter
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "waiter", "password": "Demo12345!" }
+
+### 3. Вход като готвач
+# @name loginChef
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "chef", "password": "Demo12345!" }
+
+### 4. Меню (всеки удостоверен)
+GET {{host}}/api/dishes
+Authorization: Bearer {{loginWaiter.response.body.$.token}}
+
+### 5. Търсене в менюто
+GET {{host}}/api/dishes?search=мусака
+Authorization: Bearer {{loginWaiter.response.body.$.token}}
+
+### 6. Сервитьорът създава поръчка (очаква се 201, статус Pending, прогноза в минути)
+POST {{host}}/api/orders
+Authorization: Bearer {{loginWaiter.response.body.$.token}}
+Content-Type: application/json
+
+{ "tableNumber": 5, "items": [ { "dishId": 1, "quantity": 2 }, { "dishId": 6, "quantity": 1 } ] }
+
+### 7. Готвачът вижда чакащите поръчки
+GET {{host}}/api/orders?status=Pending
+Authorization: Bearer {{loginChef.response.body.$.token}}
+
+### 8. Готвачът започва поръчка 1 (Pending -> InProgress)
+PATCH {{host}}/api/orders/1/status
+Authorization: Bearer {{loginChef.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "InProgress" }
+
+### 9. Сервитьорът НЕ може да започва готвене (очаква се 403)
+PATCH {{host}}/api/orders/1/status
+Authorization: Bearer {{loginWaiter.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "InProgress" }
+
+### 10. Недопустим преход (очаква се 409): InProgress -> Pending
+PATCH {{host}}/api/orders/1/status
+Authorization: Bearer {{loginManager.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "Pending" }
+
+### 11. Готвачът завършва поръчката (InProgress -> Completed)
+PATCH {{host}}/api/orders/1/status
+Authorization: Bearer {{loginChef.response.body.$.token}}
+Content-Type: application/json
+
+{ "status": "Completed" }
+
+### 12. Натоварване на кухнята (ниво 1-3) - готвач или управител
+PUT {{host}}/api/kitchen/load
+Authorization: Bearer {{loginChef.response.body.$.token}}
+Content-Type: application/json
+
+{ "loadLevel": 3 }
+
+### 13. Състояние на кухнята
+GET {{host}}/api/kitchen/state
+Authorization: Bearer {{loginWaiter.response.body.$.token}}
+
+### 14. Без токен (очаква се 401)
+GET {{host}}/api/orders
+
+### 15. Само управител: всички ястия, включително деактивираните
+GET {{host}}/api/admin/dishes
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 16. Сервитьорът НЕ може до администрацията (очаква се 403)
+GET {{host}}/api/admin/dishes
+Authorization: Bearer {{loginWaiter.response.body.$.token}}
+
+### 17. Регистрация на клиент
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "client.one", "password": "client-pass-123" }
