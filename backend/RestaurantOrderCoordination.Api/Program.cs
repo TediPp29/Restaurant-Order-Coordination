@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.SignalR;
 using RestaurantOrderCoordination.Api.Hubs;
 using RestaurantOrderCoordination.Api.Hubs.Authorization;
 using RestaurantOrderCoordination.Api.Middleware;
@@ -18,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<IHubContext, OrdersHubContextAdapter>();   // за NotificationService на Човек 3
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();                          // TheMealDB (Човек 3)
