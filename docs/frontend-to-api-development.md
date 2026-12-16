@@ -2,7 +2,7 @@
 
 ## Status
 
-These examples propose a possible HTTP contract for the frontend. The API routes are not defined yet, so the paths below are examples, not working endpoints. The route names and HTTP methods should be agreed on when the API controllers are implemented.
+The API routes described here are implemented by the backend controllers. The frontend authentication and API calls still need to be wired into the UI.
 
 The request and response shapes follow the order DTOs in [OrderDtos.cs](../backend/RestaurantOrderCoordination.Application/DTOs/OrderDtos.cs) and operations in [IOrderService.cs](../backend/RestaurantOrderCoordination.Application/Interfaces/IOrderService.cs).
 
@@ -39,9 +39,9 @@ This means docker will delete the container instances and remove the private net
 docker compose up
 ```
 
-Open `http://localhost:5173`. Frontend edits use Vite's local hot reload, while API and database code run in containers. The browser calls relative `/api/...` URLs; Vite forwards them to the host-published API port. The routes below are still proposals and must be implemented by the API before these calls will return application data.
+Open `http://localhost:5173`. Frontend edits use Vite's local hot reload, while API and database code run in containers. The browser calls relative `/api/...` URLs; Vite forwards them to the host-published API port.
 
-## Proposed routes
+## Order routes
 
 | Method | Example path | Purpose |
 | --- | --- | --- |
@@ -52,7 +52,29 @@ Open `http://localhost:5173`. Frontend edits use Vite's local hot reload, while 
 | `PUT` | `/api/orders/{id}` | Update an order |
 | `PATCH` | `/api/orders/{id}/status` | Change an order's status |
 
-These paths are suggestions only. The API may choose different routes or verbs.
+Order endpoints require a valid bearer token. Staff-only operations also require an allowed staff role.
+
+## TheMealDB menu import
+
+TheMealDB search and import endpoints are manager-only. The frontend calls these API routes rather than calling TheMealDB directly:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/admin/meals/search?name={name}` | Search meals by name |
+| `GET` | `/api/admin/meals/categories/{category}` | Search meals by category |
+| `GET` | `/api/admin/meals/{mealId}` | Get recipe details |
+| `POST` | `/api/admin/meals/{mealId}/import` | Import a meal into the local menu |
+
+The import request supplies restaurant-specific values; TheMealDB does not provide the restaurant's price or preparation time:
+
+```json
+{
+  "price": 12.50,
+  "preparationTimeMinutes": 30
+}
+```
+
+The API maps the selected TheMealDB recipe into a local dish and stores its `idMeal` as `ExternalId`. Reimporting the same meal returns `409 Conflict`. All requests require the manager's bearer token.
 
 ## Interacting with the API
 

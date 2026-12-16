@@ -100,3 +100,29 @@ POST {{host}}/api/auth/register
 Content-Type: application/json
 
 { "username": "client.one", "password": "client-pass-123" }
+
+### 18. Търсене на ястия в TheMealDB (само управител)
+GET {{host}}/api/admin/meals/search?name=teriyaki
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 19. Търсене по категория в TheMealDB (само управител)
+GET {{host}}/api/admin/meals/categories/Chicken
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 20. Детайли за рецепта от TheMealDB (само управител)
+GET {{host}}/api/admin/meals/52772
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 21. Импорт в менюто с локална цена и време за подготовка (само управител, очаква се 201)
+POST {{host}}/api/admin/meals/52772/import
+Authorization: Bearer {{loginManager.response.body.$.token}}
+Content-Type: application/json
+
+{ "price": 12.50, "preparationTimeMinutes": 30 }
+
+### 22. Повторен импорт на същата рецепта (очаква се 409)
+POST {{host}}/api/admin/meals/52772/import
+Authorization: Bearer {{loginManager.response.body.$.token}}
+Content-Type: application/json
+
+{ "price": 12.50, "preparationTimeMinutes": 30 }
