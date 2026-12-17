@@ -9,8 +9,7 @@ public static class ApplicationDependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        // Прогноза: референтната реализация. Модулът на Човек 4 я заменя с адаптер (виж backend/README.md).
-        services.AddSingleton<IPredictionService, ReferencePredictionService>();
+        services.AddSingleton<IPredictionService, PredictionServiceAdapter>();
 
         services.AddScoped<IMenuService, MenuService>();
         services.AddScoped<IAuthService, AuthService>();
