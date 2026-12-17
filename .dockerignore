@@ -1,0 +1,10 @@
+.git
+.vs
+.idea
+.env
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/TestResults
+**/.DS_Store
