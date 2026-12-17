@@ -1,0 +1,245 @@
+.restora-admin-table-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0
+}
+
+.restora-admin-table-stats>div {
+    border: 1px solid #ebded7;
+    background: #fdfaf8;
+    padding: 16px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px
+}
+
+.restora-admin-table-stats span {
+    font-size: .8rem;
+    color: #81716a
+}
+
+.restora-admin-table-stats strong {
+    font-size: 1.55rem;
+    color: #61303b;
+    font-variant-numeric: tabular-nums
+}
+
+.restora-admin-section-heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 16px
+}
+
+.restora-admin-section-heading h2 {
+    margin-top: 0
+}
+
+.restora-admin-section-heading p {
+    margin-bottom: 0
+}
+
+.restora-admin-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 4px;
+    background: #f8f2ef;
+    border-radius: 12px
+}
+
+.restora-admin-filter button {
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    padding: 9px 13px;
+    color: #68404a;
+    cursor: pointer;
+    font: inherit
+}
+
+.restora-admin-filter button.is-selected {
+    background: #762f3d;
+    color: #fff
+}
+
+.restora-admin-table {
+    display: flex;
+    flex-direction: column;
+    gap: 10px
+}
+
+.restora-admin-table-occupied {
+    background: #fffaf7;
+    border-color: #e4b7a4
+}
+
+.restora-admin-table-free {
+    background: #f8fdf9;
+    border-color: #b9dec8
+}
+
+.restora-admin-table-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0 !important
+}
+
+.restora-admin-table-state {
+    font-size: .78rem;
+    border-radius: 100px;
+    padding: 5px 9px;
+    font-weight: 700
+}
+
+.restora-admin-table-state.is-occupied {
+    color: #8e4728;
+    background: #ffeadc
+}
+
+.restora-admin-table-state.is-free {
+    color: #246448;
+    background: #dcf4e3
+}
+
+.restora-admin-table-amount {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: #64303d;
+    margin: 0;
+    font-variant-numeric: tabular-nums
+}
+
+.restora-admin-table .restora-panel-muted {
+    font-size: .79rem;
+    margin: 0
+}
+
+.restora-admin-table .restora-panel-input {
+    width: 100%;
+    margin: 2px 0 0
+}
+
+.restora-admin-detail-btn {
+    margin-top: auto
+}
+
+.restora-admin-payment-flag {
+    border-radius: 8px;
+    background: #fff0d6;
+    color: #805322;
+    padding: 8px 10px;
+    font-size: .81rem;
+    margin: 0
+}
+
+.restora-admin-table-detail {
+    border-color: #d4a19c
+}
+
+.restora-admin-bill-order {
+    padding: 14px 0;
+    border-top: 1px solid #eee1dc
+}
+
+.restora-admin-bill-order-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 9px
+}
+
+.restora-admin-bill-order-head small {
+    color: #87776e
+}
+
+.restora-admin-bill-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    align-items: start;
+    padding: 7px 0;
+    font-size: .91rem
+}
+
+.restora-admin-bill-item small {
+    font-size: .75rem;
+    color: #887971
+}
+
+.restora-admin-bill-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 2px solid #e8d1c9;
+    padding-top: 13px;
+    font-size: 1.18rem;
+    color: #63303d
+}
+
+.restora-admin-menu-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0
+}
+
+.restora-admin-menu-thumb,
+.restora-admin-menu-placeholder {
+    height: 72px;
+    width: 86px;
+    flex: none;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid #eadbd2
+}
+
+.restora-admin-menu-placeholder {
+    display: grid;
+    place-items: center;
+    background: #f7ebe6;
+    font-size: 1.6rem
+}
+
+.restora-admin-image-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 8px
+}
+
+.restora-admin-image-preview img {
+    max-width: 100%;
+    width: 250px;
+    max-height: 200px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid #eadbd2
+}
+
+@media(max-width:900px) {
+    .restora-admin-table-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:550px) {
+    .restora-admin-table-stats {
+        grid-template-columns: 1fr
+    }
+
+    .restora-admin-bill-order-head {
+        align-items: flex-start;
+        flex-direction: column
+    }
+}

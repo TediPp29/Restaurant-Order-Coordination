@@ -1,0 +1,139 @@
+.restora-revenue {
+    padding: 24px
+}
+
+.restora-revenue h2 {
+    margin-top: 0
+}
+
+.restora-revenue-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 18px 0
+}
+
+.restora-revenue-toolbar label {
+    font-weight: 750;
+    color: #633740
+}
+
+.restora-revenue-toolbar input {
+    font: inherit;
+    padding: 10px 12px;
+    border: 1px solid #dbc8c3;
+    border-radius: 10px;
+    color: #522f35;
+    background: white
+}
+
+.restora-revenue-shortcuts {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap
+}
+
+.restora-revenue-shortcuts>span {
+    font-size: .8rem;
+    color: #806e69
+}
+
+.restora-revenue-shortcuts button {
+    font: inherit;
+    font-size: .78rem;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: #fff;
+    border: 1px solid #e8d7d0;
+    color: #603744;
+    cursor: pointer
+}
+
+.restora-revenue-shortcuts button.is-selected {
+    background: #713442;
+    color: #fff
+}
+
+.restora-revenue-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 12px 0 20px
+}
+
+.restora-revenue-summary>div {
+    background: #fbf4f2;
+    border: 1px solid #eee0dc;
+    padding: 15px;
+    border-radius: 12px;
+    display: grid;
+    gap: 6px
+}
+
+.restora-revenue-summary small {
+    color: #7a6865
+}
+
+.restora-revenue-summary strong {
+    font-size: 1.55rem;
+    color: #702f3c
+}
+
+.restora-revenue-overflow {
+    overflow-x: auto;
+    border: 1px solid #eee0dc;
+    border-radius: 12px
+}
+
+.restora-revenue-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 540px;
+    font-size: .89rem
+}
+
+.restora-revenue-table th,
+.restora-revenue-table td {
+    padding: 13px 10px;
+    text-align: right;
+    border-bottom: 1px solid #eee0dc;
+    white-space: nowrap
+}
+
+.restora-revenue-table tr>*:first-child {
+    text-align: left;
+    padding-left: 16px
+}
+
+.restora-revenue-table thead,
+.restora-revenue-table tfoot {
+    background: #f9f2ee;
+    color: #59313c
+}
+
+.restora-revenue-table tbody tr:last-child>* {
+    border-bottom: 0
+}
+
+.restora-revenue-table td strong {
+    color: #702f3c
+}
+
+.restora-revenue-note {
+    color: #7e706b;
+    font-size: .78rem;
+    line-height: 1.5;
+    margin: 15px 0 0
+}
+
+@media(max-width:600px) {
+    .restora-revenue {
+        padding: 15px
+    }
+
+    .restora-revenue-summary {
+        grid-template-columns: 1fr
+    }
+}

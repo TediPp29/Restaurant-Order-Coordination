@@ -1,0 +1,521 @@
+.restora-workflow-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+    margin-bottom: 22px
+}
+
+.restora-workflow-stat,
+.restora-workflow-card,
+.restora-workflow-empty {
+    background: #fff;
+    border: 1px solid #eaded7;
+    border-radius: 17px;
+    box-shadow: 0 5px 22px rgba(60, 38, 30, .035)
+}
+
+.restora-workflow-stat {
+    padding: 18px 21px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px
+}
+
+.restora-workflow-stat span {
+    font-size: .81rem;
+    color: #78675f
+}
+
+.restora-workflow-stat strong {
+    font-size: 2rem;
+    color: #6f2e38
+}
+
+.restora-workflow-orders {
+    display: grid;
+    gap: 18px
+}
+
+.restora-workflow-card {
+    padding: 22px
+}
+
+.restora-workflow-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 17px
+}
+
+.restora-workflow-overline {
+    font-size: .76rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #926476
+}
+
+.restora-workflow-head h2 {
+    font-size: 1.16rem;
+    margin: 5px 0
+}
+
+.restora-workflow-head small {
+    color: #80766d
+}
+
+.restora-workflow-status {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    font-size: .77rem;
+    font-weight: 800;
+    padding: 7px 12px;
+    white-space: nowrap;
+    background: #fff0d9;
+    color: #805c25
+}
+
+.restora-workflow-status--New {
+    background: #fff0d9;
+    color: #805c25
+}
+
+.restora-workflow-status--Pending {
+    background: #eaf0ff;
+    color: #31588c
+}
+
+.restora-workflow-status--InProgress {
+    background: #f4e9ff;
+    color: #693f8d
+}
+
+.restora-workflow-status--Ready {
+    background: #e5f6e8;
+    color: #226b39
+}
+
+.restora-workflow-status--Completed {
+    background: #e9ecef;
+    color: #54606b
+}
+
+.restora-workflow-items {
+    display: grid;
+    border-top: 1px solid #f0e8e3;
+    border-bottom: 1px solid #f0e8e3
+}
+
+.restora-workflow-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    align-items: center;
+    padding: 12px 0
+}
+
+.restora-workflow-item+.restora-workflow-item {
+    border-top: 1px solid #f5efea
+}
+
+.restora-workflow-item strong {
+    display: block;
+    font-size: .92rem
+}
+
+.restora-workflow-item small {
+    display: block;
+    color: #84766d;
+    margin-top: 3px
+}
+
+.restora-workflow-item-status {
+    font-size: .8rem;
+    color: #705950;
+    white-space: nowrap;
+    font-weight: 700
+}
+
+.restora-workflow-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 13px;
+    flex-wrap: wrap;
+    margin-top: 16px
+}
+
+.restora-workflow-actions>strong {
+    color: #703039
+}
+
+.restora-workflow-btn {
+    background: #7a3038;
+    color: white;
+    border: 1px solid #7a3038;
+    border-radius: 10px;
+    padding: 11px 16px;
+    min-height: 44px;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer
+}
+
+.restora-workflow-btn:hover {
+    background: #62252f
+}
+
+.restora-workflow-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed
+}
+
+.restora-workflow-completed {
+    font-weight: 800;
+    color: #407c54;
+    font-size: .88rem
+}
+
+.restora-workflow-empty {
+    padding: 30px
+}
+
+.restora-workflow-empty h2 {
+    margin-bottom: 8px
+}
+
+.restora-workflow-notice,
+.restora-workflow-error {
+    padding: 12px 15px;
+    border-radius: 10px;
+    font-size: .89rem;
+    line-height: 1.5;
+    margin: 0 0 16px
+}
+
+.restora-workflow-notice {
+    background: #edf8f0;
+    border: 1px solid #badfc3;
+    color: #2e6b40
+}
+
+.restora-workflow-error {
+    background: #fff0ed;
+    border: 1px solid #eebdb6;
+    color: #a02724
+}
+
+.restora-workflow-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 17px;
+    align-items: start
+}
+
+.restora-workflow-column {
+    min-width: 0;
+    background: #f1ebe7;
+    border-radius: 17px;
+    padding: 16px
+}
+
+.restora-workflow-column h2 {
+    font-size: 1.08rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 15px
+}
+
+.restora-workflow-column h2 span {
+    background: #fff;
+    border-radius: 999px;
+    font-size: .81rem;
+    padding: 4px 11px
+}
+
+.restora-workflow-column-empty {
+    font-size: .85rem;
+    color: #766c64;
+    background: #fff;
+    border-radius: 11px;
+    padding: 15px
+}
+
+.restora-workflow-station-card {
+    background: #fff;
+    border: 1px solid #e5d7cf;
+    border-radius: 14px;
+    padding: 17px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    box-shadow: 0 3px 11px rgba(70, 43, 30, .04)
+}
+
+.restora-workflow-station-card h3 {
+    font-size: 1rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    margin: 0
+}
+
+.restora-workflow-station-card .restora-workflow-btn {
+    width: 100%
+}
+
+.restora-workflow-hint,
+.restora-workflow-muted {
+    font-size: .85rem;
+    color: #807269
+}
+
+.restora-workflow-hint {
+    margin: 0
+}
+
+.restora-workflow-admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 16px 0
+}
+
+.restora-workflow-danger {
+    font: inherit;
+    background: white;
+    color: #9a3035;
+    border: 1px solid #ccaca8;
+    border-radius: 10px;
+    padding: 10px 13px;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.restora-workflow-danger:hover {
+    background: #fff1f0
+}
+
+.restora-workflow-admin-order {
+    padding: 13px 0;
+    border-top: 1px solid #f0e8e3;
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    align-items: center;
+    flex-wrap: wrap
+}
+
+.restora-workflow-admin-order strong {
+    display: block
+}
+
+.restora-workflow-admin-order small {
+    color: #7d6f67
+}
+
+@media(max-width:950px) {
+    .restora-workflow-board {
+        grid-template-columns: 1fr
+    }
+
+    .restora-workflow-column {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px
+    }
+
+    .restora-workflow-column h2,
+    .restora-workflow-column-empty {
+        grid-column: 1/-1
+    }
+
+    .restora-workflow-station-card {
+        margin-bottom: 0
+    }
+}
+
+@media(max-width:600px) {
+    .restora-workflow-stats {
+        grid-template-columns: 1fr
+    }
+
+    .restora-workflow-column {
+        display: block
+    }
+
+    .restora-workflow-station-card {
+        margin-bottom: 10px
+    }
+
+    .restora-workflow-head {
+        flex-direction: column
+    }
+
+    .restora-workflow-item {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px
+    }
+}
+
+.restora-waiter-ready {
+    border: 2px solid #b9dcc4;
+    background: #f0f9f2;
+    border-radius: 19px;
+    padding: 21px;
+    margin: 0 0 27px
+}
+
+.restora-waiter-ready-head h2 {
+    margin: 4px 0 8px;
+    font-size: 1.4rem;
+    color: #225d3b
+}
+
+.restora-waiter-ready-head h2 span {
+    font-size: 1.08rem
+}
+
+.restora-waiter-ready-head p {
+    margin: 0 0 15px;
+    font-size: .9rem;
+    color: #426b52
+}
+
+.restora-waiter-ready-empty {
+    margin: 0;
+    color: #537660;
+    font-size: .9rem
+}
+
+.restora-waiter-ready-list {
+    display: grid;
+    gap: 11px
+}
+
+.restora-waiter-ready-card {
+    background: #fff;
+    border: 1px solid #c6e3d0;
+    padding: 16px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap
+}
+
+.restora-waiter-ready-info h3 {
+    margin: 5px 0;
+    font-size: 1.09rem
+}
+
+.restora-waiter-ready-info small {
+    color: #7b7069
+}
+
+.restora-waiter-ready-card .restora-workflow-btn {
+    background: #276941;
+    border-color: #276941
+}
+
+.restora-waiter-ready-card .restora-workflow-btn:hover {
+    background: #1e5233
+}
+
+.restora-waiter-orders-title {
+    margin: 0 0 16px;
+    font-size: 1.2rem
+}
+
+.restora-workflow-item-status.is-ready {
+    background: #e5f6e8;
+    color: #226b39;
+    border-radius: 99px;
+    padding: 6px 10px
+}
+
+.restora-workflow-item-status.is-served {
+    color: #54775a
+}
+
+.restora-workflow-status--Served {
+    background: #e9ecef;
+    color: #54606b
+}
+
+@media(max-width:600px) {
+    .restora-waiter-ready-card .restora-workflow-btn {
+        width: 100%
+    }
+
+    .restora-waiter-ready {
+        padding: 15px
+    }
+}
+
+.restora-workflow-prediction {
+    background: #f5f0ff;
+    border: 1px solid #e3d8fa;
+    border-radius: 10px;
+    padding: 11px 13px;
+    color: #553c79;
+    font-size: .88rem;
+    margin: 0 0 16px
+}
+
+.restora-kitchen-load {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #eaded7;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 22px
+}
+
+.restora-kitchen-load h2 {
+    font-size: 1.12rem;
+    margin: 0 0 8px;
+    color: #703039
+}
+
+.restora-kitchen-load p {
+    font-size: .87rem;
+    margin: 0 0 8px;
+    color: #73655f
+}
+
+.restora-kitchen-load small {
+    font-size: .82rem;
+    color: #584e46
+}
+
+.restora-kitchen-load label {
+    display: flex;
+    flex-direction: column;
+    font-size: .86rem;
+    font-weight: 800;
+    gap: 9px
+}
+
+.restora-kitchen-load select {
+    font: inherit;
+    border: 1px solid #d7bfb7;
+    border-radius: 10px;
+    background: white;
+    padding: 12px;
+    min-height: 45px;
+    max-width: 100%
+}
