@@ -1,0 +1,420 @@
+.restora-panel-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 246px minmax(0, 1fr);
+    background: #f8f6f3;
+    color: #2e2722
+}
+
+.restora-panel-sidebar {
+    padding: 28px 18px;
+    background: #fff;
+    border-right: 1px solid #eae1da;
+    display: flex;
+    flex-direction: column;
+    gap: 10px
+}
+
+.restora-panel-brand {
+    color: #7a3038;
+    font-size: 1.45rem;
+    font-weight: 800
+}
+
+.restora-panel-restaurant {
+    font-size: .83rem;
+    color: #7d7168;
+    line-height: 1.5
+}
+
+.restora-panel-nav-title {
+    font-weight: 750;
+    color: #74665d;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin: 24px 8px 3px
+}
+
+.restora-panel-nav {
+    display: grid;
+    gap: 5px
+}
+
+.restora-panel-link {
+    padding: 12px 13px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #51463e;
+    font-weight: 650;
+    font-size: .91rem
+}
+
+.restora-panel-link:hover,
+.restora-panel-link.is-active {
+    background: #f3e8e7;
+    color: #792f3c
+}
+
+.restora-panel-sidebar-help {
+    font-size: .76rem;
+    line-height: 1.65;
+    color: #8a7b70;
+    margin-top: auto
+}
+
+.restora-panel-content {
+    min-width: 0;
+    display: flex;
+    flex-direction: column
+}
+
+.restora-panel-demo-note {
+    font-size: .8rem;
+    color: #796d65;
+    margin: 0 0 20px;
+    line-height: 1.5
+}
+
+.restora-panel-main {
+    width: min(1150px, 100%);
+    margin: 0 auto;
+    padding: 34px 30px 75px
+}
+
+.restora-panel-page-header h1 {
+    font-size: clamp(1.9rem, 3vw, 2.65rem);
+    margin: 6px 0 9px
+}
+
+.restora-panel-page-header p {
+    margin-bottom: 28px;
+    max-width: 780px
+}
+
+.restora-panel-eyebrow {
+    font-size: .78rem;
+    letter-spacing: .1em;
+    color: #914652;
+    font-weight: 750;
+    text-transform: uppercase
+}
+
+.restora-panel-card,
+.restora-panel-stat,
+.restora-panel-dish-card {
+    background: #fff;
+    border: 1px solid #e9e0d9;
+    border-radius: 16px;
+    box-shadow: 0 5px 22px rgba(60, 38, 30, .035)
+}
+
+.restora-panel-card {
+    padding: 23px
+}
+
+.restora-panel-card h2 {
+    margin: 0 0 13px
+}
+
+.restora-panel-card-spaced {
+    margin-top: 22px
+}
+
+.restora-panel-muted {
+    color: #80756c;
+    font-size: .85rem;
+    line-height: 1.6
+}
+
+.restora-panel-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 0 0 25px
+}
+
+.restora-panel-tabs button {
+    border: 1px solid #d9ccc5;
+    background: white;
+    padding: 10px 17px;
+    border-radius: 10px;
+    color: #69544d;
+    font-weight: 700;
+    cursor: pointer
+}
+
+.restora-panel-tabs button.is-selected {
+    background: #7a3038;
+    color: white;
+    border-color: #7a3038
+}
+
+.restora-panel-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px
+}
+
+.restora-panel-stat {
+    padding: 21px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.restora-panel-stat span {
+    font-size: .8rem;
+    color: #71665d
+}
+
+.restora-panel-stat strong {
+    font-size: 1.9rem
+}
+
+.restora-panel-admin-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(310px, .85fr);
+    gap: 18px;
+    align-items: start
+}
+
+.restora-panel-input {
+    font: inherit;
+    display: block;
+    width: 100%;
+    border: 1px solid #d6c9c1;
+    border-radius: 9px;
+    background: #fff;
+    padding: 10px 12px;
+    color: inherit
+}
+
+.restora-panel-input:focus-visible {
+    outline: 3px solid #e8c5b8;
+    outline-offset: 1px
+}
+
+.restora-panel-input[aria-invalid=true] {
+    border-color: #b42318
+}
+
+.restora-panel-label {
+    display: block;
+    font-size: .83rem;
+    font-weight: 700;
+    margin: 12px 0 5px;
+    color: #55433d
+}
+
+.restora-panel-form {
+    display: grid;
+    gap: 3px
+}
+
+.restora-panel-form-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px
+}
+
+.restora-panel-check {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font-size: .87rem;
+    margin: 15px 0
+}
+
+.restora-panel-primary-btn,
+.restora-panel-secondary-btn {
+    font: inherit;
+    border-radius: 9px;
+    padding: 10px 12px;
+    cursor: pointer;
+    font-weight: 700
+}
+
+.restora-panel-primary-btn {
+    background: #7a3038;
+    color: #fff;
+    border: 1px solid #7a3038
+}
+
+.restora-panel-primary-btn:hover {
+    background: #66232e
+}
+
+.restora-panel-secondary-btn {
+    background: white;
+    border: 1px solid #d5c8c0;
+    color: #5b4241
+}
+
+.restora-panel-secondary-btn:hover {
+    background: #fff7f6
+}
+
+.restora-panel-actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap
+}
+
+.restora-panel-error {
+    color: #a22a20;
+    font-size: .8rem
+}
+
+.restora-panel-success {
+    padding: 10px 12px;
+    background: #edf8f1;
+    border: 1px solid #b6dbc1;
+    border-radius: 8px;
+    color: #245b3a;
+    font-size: .86rem;
+    margin: 16px 0 0
+}
+
+.restora-panel-menu-list {
+    margin-top: 18px;
+    display: grid;
+    gap: 10px
+}
+
+.restora-panel-menu-row {
+    padding: 13px 0;
+    border-bottom: 1px solid #eee7e1;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap
+}
+
+.restora-panel-menu-row p {
+    font-size: .81rem;
+    margin: 3px 0 7px;
+    color: #80746c
+}
+
+.restora-panel-available,
+.restora-panel-unavailable {
+    font-size: .73rem;
+    font-weight: 750
+}
+
+.restora-panel-available {
+    color: #28764d
+}
+
+.restora-panel-unavailable {
+    color: #a45524
+}
+
+.restora-panel-order-list {
+    display: grid;
+    gap: 10px
+}
+
+.restora-panel-order-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    border: 1px solid #eee5df;
+    border-radius: 11px;
+    padding: 13px 15px
+}
+
+.restora-panel-order-item p {
+    font-size: .84rem;
+    margin: 5px 0 0
+}
+
+.restora-panel-status {
+    font-size: .77rem;
+    border-radius: 999px;
+    padding: 6px 10px;
+    background: #fff0d9;
+    color: #805c25;
+    white-space: nowrap
+}
+
+.restora-panel-dish-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px
+}
+
+.restora-panel-dish-card {
+    padding: 20px
+}
+
+.restora-panel-dish-card h3 {
+    margin: 9px 0 8px
+}
+
+.restora-panel-dish-card p {
+    font-size: .84rem;
+    min-height: 38px
+}
+
+.restora-panel-tag {
+    font-size: .74rem;
+    color: #934957;
+    font-weight: 800
+}
+
+@media(max-width:980px) {
+    .restora-panel-shell {
+        grid-template-columns: 1fr
+    }
+
+    .restora-panel-sidebar {
+        border-right: 0;
+        border-bottom: 1px solid #eae1da;
+        padding: 16px 20px
+    }
+
+    .restora-panel-nav {
+        display: flex;
+        flex-wrap: wrap
+    }
+
+    .restora-panel-sidebar-help,
+    .restora-panel-nav-title {
+        display: none
+    }
+
+    .restora-panel-main {
+        padding: 24px 20px 60px
+    }
+
+    .restora-panel-admin-grid {
+        grid-template-columns: 1fr
+    }
+
+    .restora-panel-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:610px) {
+
+    .restora-panel-dish-grid,
+    .restora-panel-stats {
+        grid-template-columns: 1fr
+    }
+
+    .restora-panel-form-split {
+        grid-template-columns: 1fr
+    }
+
+    .restora-panel-order-item {
+        align-items: flex-start;
+        flex-direction: column
+    }
+}

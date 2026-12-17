@@ -39,3 +39,30 @@ export function validateRestaurantRegistration(values) {
   }
   return errors;
 }
+
+// Чиста JavaScript функция: не зависи от React и може да бъде тествана самостоятелно.
+export function validateDish(values) {
+  const errors = {};
+  const name = String(values.name ?? '').trim();
+  const price = String(values.price ?? '').trim();
+  const preparationMinutes = String(values.preparationMinutes ?? '').trim();
+
+  if (!name) errors.name = 'Въведи име на артикул.';
+  if (!['Предястия', 'Основни', 'Десерти', 'Напитки'].includes(values.category)) {
+    errors.category = 'Избери валидна категория.';
+  }
+  if (!['BAR', 'KITCHEN'].includes(values.station)) {
+    errors.station = 'Избери бар или кухня.';
+  }
+  if (price === '' || !Number.isFinite(Number(price)) || Number(price) < 0) {
+    errors.price = 'Въведи валидна цена (0 или повече).';
+  }
+  if (
+    preparationMinutes === '' ||
+    !Number.isInteger(Number(preparationMinutes)) ||
+    Number(preparationMinutes) <= 0
+  ) {
+    errors.preparationMinutes = 'Времето трябва да е положително цяло число.';
+  }
+  return errors;
+}

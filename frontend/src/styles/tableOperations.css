@@ -1,0 +1,273 @@
+.restora-tablet-bill {
+    width: min(1300px, calc(100% - 44px));
+    margin: 25px auto 0;
+    background: #fff;
+    border: 1px solid #e6d8d0;
+    border-radius: 18px;
+    padding: 24px
+}
+
+.restora-tablet-bill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap
+}
+
+.restora-tablet-bill-head h2 {
+    margin: 5px 0;
+    color: #733540
+}
+
+.restora-tablet-bill-head p {
+    font-size: .85rem;
+    color: #74685f;
+    margin: 0 0 13px
+}
+
+.restora-tablet-bill-amount {
+    font-size: 1.8rem;
+    color: #733540
+}
+
+.restora-tablet-bill-items {
+    list-style: none;
+    margin: 6px 0 22px;
+    padding: 0
+}
+
+.restora-tablet-bill-items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 11px 0;
+    border-bottom: 1px solid #f0e8e2;
+    font-size: .9rem
+}
+
+.restora-tablet-bill-items small {
+    color: #8e776d
+}
+
+.restora-tablet-payment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center
+}
+
+.restora-tablet-payment-actions button {
+    font: inherit;
+    cursor: pointer;
+    border: 0;
+    border-radius: 11px;
+    background: #762f3d;
+    color: #fff;
+    padding: 13px 18px;
+    font-weight: 800
+}
+
+.restora-tablet-payment-actions button:disabled {
+    cursor: not-allowed;
+    background: #bcaeac
+}
+
+.restora-tablet-payment-actions small {
+    flex-basis: 100%;
+    color: #856e65
+}
+
+.restora-tablet-payment-pending {
+    background: #fff2db;
+    color: #744b17;
+    border: 1px solid #e7c98f;
+    padding: 15px;
+    border-radius: 12px;
+    line-height: 1.5
+}
+
+.restora-waiter-table-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 14px 0
+}
+
+.restora-waiter-table-buttons button {
+    font: inherit;
+    background: #fff;
+    border: 1px solid #d7bcb6;
+    border-radius: 10px;
+    padding: 10px 13px;
+    cursor: pointer;
+    color: #63343c
+}
+
+.restora-waiter-table-buttons button.is-selected {
+    background: #7a3038;
+    color: #fff
+}
+
+.restora-waiter-add-order {
+    margin: 20px 0 4px;
+    border-top: 1px solid #efe1dc;
+    padding-top: 18px
+}
+
+.restora-waiter-add-order h3 {
+    margin: 0 0 8px
+}
+
+.restora-waiter-add-order p {
+    color: #72635a;
+    font-size: .88rem
+}
+
+.restora-waiter-add-order select {
+    max-width: 480px
+}
+
+.restora-waiter-cart-list {
+    list-style: none;
+    padding: 0;
+    margin: 15px 0;
+    max-width: 600px
+}
+
+.restora-waiter-cart-list li {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px;
+    border-bottom: 1px solid #f0e6e1;
+    flex-wrap: wrap
+}
+
+.restora-waiter-cart-list li strong {
+    flex: 1
+}
+
+.restora-waiter-qty {
+    display: flex;
+    align-items: center;
+    gap: 10px
+}
+
+.restora-waiter-qty button {
+    border: 1px solid #d2b5ad;
+    border-radius: 7px;
+    background: #fff;
+    color: #763340;
+    cursor: pointer;
+    font-weight: 800;
+    width: 32px;
+    height: 32px
+}
+
+.restora-payment-alert {
+    background: #fff8ec;
+    border-color: #e5c48c
+}
+
+.restora-payment-alert h2 {
+    color: #795316;
+    font-size: 1.2rem
+}
+
+.restora-payment-request {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #efd8b4;
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 12px
+}
+
+.restora-payment-request p {
+    font-size: .87rem;
+    margin: 6px 0;
+    color: #6a5d50
+}
+
+.restora-payment-request small {
+    color: #886b42
+}
+
+.restora-admin-tables-form {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 23px
+}
+
+.restora-admin-tables-form .restora-panel-input {
+    max-width: 170px
+}
+
+.restora-admin-tables-form .restora-panel-label {
+    margin: 0
+}
+
+.restora-admin-table-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px
+}
+
+.restora-admin-table {
+    border: 1px solid #e7dcd6;
+    background: #fcfaf8;
+    border-radius: 12px;
+    padding: 15px
+}
+
+.restora-admin-table>div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 11px
+}
+
+.restora-admin-table>div span {
+    font-size: .81rem;
+    color: #6f655c
+}
+
+.restora-admin-table label {
+    font-size: .78rem;
+    font-weight: 700;
+    color: #74625c
+}
+
+@media(max-width:860px) {
+    .restora-admin-table-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media(max-width:600px) {
+    .restora-admin-table-grid {
+        grid-template-columns: 1fr
+    }
+
+    .restora-tablet-bill {
+        width: calc(100% - 30px);
+        padding: 17px
+    }
+}
+
+.restora-admin-waiter-count {
+    margin: 0 0 20px
+}
+
+.restora-admin-waiter-count .restora-panel-input {
+    max-width: 230px
+}
