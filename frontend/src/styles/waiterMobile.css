@@ -574,12 +574,6 @@
     min-width: 105px
 }
 
-.waiter-demo-footnote {
-    font-size: .72rem;
-    color: #8f827b;
-    line-height: 1.5;
-    margin: 15px 0 0
-}
 
 .restora-waiter-mobile-header {
     display: none
@@ -601,9 +595,6 @@
         padding: 14px 12px calc(92px + env(safe-area-inset-bottom))
     }
 
-    .restora-panel-shell--waiter .restora-panel-demo-note {
-        display: none
-    }
 
     .restora-waiter-mobile-header {
         display: flex;
@@ -930,4 +921,69 @@
     .waiter-new-alert button {
         width: 100%
     }
+}
+.waiter-table-number-form {
+    margin-bottom: 14px;
+}
+
+.waiter-table-number-form > div {
+    display: flex;
+    gap: 8px;
+}
+
+.waiter-table-number-form input {
+    min-width: 0;
+}
+
+.waiter-order-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-top: 9px;
+}
+
+.waiter-order-meta small {
+    color: #766760;
+    font-size: .78rem;
+}
+
+.waiter-order-items {
+    padding-left: 20px;
+    margin: 12px 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.waiter-order-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.waiter-order-actions .waiter-primary {
+    grid-column: 1 / -1;
+}
+
+.waiter-table-select .waiter-tag {
+    white-space: normal;
+    justify-self: start;
+}
+
+.waiter-edit-banner {
+    border-color: #b98490;
+    background: #fff7f7;
+}
+
+.waiter-edit-banner > .waiter-add-btn {
+    margin-top: 12px;
+}
+
+.waiter-cart-item .waiter-unavailable {
+    color: #9c3434;
+}
+
+.waiter-app button:disabled {
+    cursor: not-allowed;
+    opacity: .6;
 }

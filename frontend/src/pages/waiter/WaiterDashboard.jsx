@@ -1,49 +1,45 @@
-import { useState } from 'react';
-import { useDemoAuth } from '../../auth/DemoAuthContext.jsx';
-import { useDemoOrders, useDemoTables, useDemoMenu } from '../../hooks/useDemoData.js';
-import { waiterAcceptOrder, waiterServeItem, waiterAddOrder, waiterConfirmPayment } from '../../services/demoOrderStore.js';
-import { STATION_LABELS, readyForServing } from '../../utils/demoOrderWorkflow.js';
-import { TABLET_CATEGORIES, addToCart, changeCartQuantity, cartItemCount, cartTotal, createDemoOrder } from '../../utils/tabletCart.js';
-import { searchMenu } from '../../utils/menuSearch.js';
-import { waiterForTable, openOrders, openTableOrders, billTotal, paymentRequestForTable } from '../../utils/tableBilling.js';
-import { getWaiterTables, getWaiterTasks, tableSummaryForWaiter } from '../../utils/waiterMobile.js';
+import { useRef, useState } from 'react';
+import { useAuth } from '../../auth/AuthContext.jsx';
+import { useApiList } from '../../hooks/useApiList.js';
+import { useOrderUpdates } from '../../hooks/useOrderUpdates.js';
+import LiveConnectionStatus from '../../components/shared/LiveConnectionStatus.jsx';
+import { listOrders, getActiveDishes, getOrderById, createOrder, updateOrder, changeOrderStatus } from '../../services/api.js';
+import { addToCart, changeCartQuantity, cartItemCount, cartTotal,
+  orderItemsFromCart, synchronizeCart } from '../../utils/tabletCart.js';
+import { ORDER_STATUS_LABELS, isActiveOrder, estimatedMinutesDisplay, formatOrderDate } from '../../utils/orders.js';
+import { parseTableNumber, canWaiterEdit, canWaiterChangeStatus, newWaiterOrders,
+  knownTableNumbers, activeOrdersAtTable, cartFromOrder, sameOrderForEdit } from '../../utils/waiterOrders.js';
 import '../../styles/workflow.css';
 import '../../styles/waiterMobile.css';
 
-// Два раздела: текущи задачи и избор на маса с меню.
-// Историята на вече сервирани продукти не е необходима в работния екран.
 const VIEWS = [
   { id: 'tasks', icon: '🔔', text: 'Задачи' },
   { id: 'tables-menu', icon: '🍽️', text: 'Маси и меню' },
 ];
 
 function money(value) {
-  return `${Number(value || 0).toFixed(2)} €`;
+  return `${value.toFixed(2)} €`;
 }
 
-// Един селектор замества отделния екран с маси и стария падащ избор в менюто.
-// Сумата и заетостта се изчисляват от текущите неплатени поръчки.
-function TablePicker({ tables, value, onChange, orders }) {
+function tableLabel(number) {
+  return number === null ? 'Без номер на маса' : `Маса №${number}`;
+}
+
+function TablePicker({ numbers, hasUnassigned, selected, orders, onSelect, disabled }) {
+  const choices = [...numbers, ...(hasUnassigned ? [null] : [])];
   return (
     <div className="waiter-table-grid waiter-table-grid--selector" aria-label="Избор на маса">
-      {tables.map((table) => {
-        const summary = tableSummaryForWaiter(orders, table);
+      {choices.map((number) => {
+        const count = activeOrdersAtTable(orders, number).length;
+        const key = number === null ? 'none' : String(number);
         return (
-          <button
-            key={table}
-            type="button"
-            className={`waiter-table-select${value === table ? ' is-selected' : ''}`}
-            aria-pressed={value === table}
-            onClick={() => onChange(table)}
-          >
-            <span className="waiter-card-top">
-              <strong>Маса №{table}</strong>
-              <span className={summary.occupied ? 'waiter-tag is-busy' : 'waiter-tag'}>
-                {summary.occupied ? 'Заета' : 'Свободна'}
-              </span>
+          <button key={key} type="button" disabled={disabled}
+            className={`waiter-table-select${selected === key ? ' is-selected' : ''}`}
+            aria-pressed={selected === key} onClick={() => onSelect(key)}>
+            <span className="waiter-card-top"><strong>{tableLabel(number)}</strong></span>
+            <span className={count ? 'waiter-tag is-busy' : 'waiter-tag'}>
+              {count ? `${count} активни` : 'Няма активни поръчки'}
             </span>
-            <strong className="waiter-table-select-total">{money(summary.total)}</strong>
-            <small>{summary.paymentPending ? 'Чака плащане' : summary.occupied ? `${summary.orderCount} поръчки в сметката` : 'Няма активна сметка'}</small>
           </button>
         );
       })}
@@ -51,111 +47,242 @@ function TablePicker({ tables, value, onChange, orders }) {
   );
 }
 
-export default function WaiterDashboard() {
-  const allOrders = useDemoOrders();
-  const [dishes] = useDemoMenu();
-  const config = useDemoTables();
-  const { profile } = useDemoAuth();
-  const username = profile?.username || '';
+function OrderCard({ order, busy, onStatus, onEdit }) {
+  const estimate = estimatedMinutesDisplay(order);
+  return (
+    <article className="waiter-task-card">
+      <div className="waiter-card-top">
+        <strong>{tableLabel(order.tableNumber)}</strong>
+        <span>№{order.id}</span>
+      </div>
+      <div className="waiter-order-meta">
+        <span className="waiter-tag is-busy">{ORDER_STATUS_LABELS[order.status] ?? order.status}</span>
+        <small>{formatOrderDate(order.createdAt)}</small>
+        {estimate !== null && <small>⏱ {estimate} мин. прогнозно</small>}
+      </div>
+      <ul className="waiter-order-items">
+        {order.items.map((item) => <li key={item.dishId}>{item.quantity} × {item.dishName}</li>)}
+      </ul>
+      {canWaiterEdit(order) && (
+        <div className="waiter-order-actions">
+          {canWaiterChangeStatus(order, 'Pending') && (
+            <button type="button" className="waiter-primary" disabled={busy}
+              onClick={() => onStatus(order, 'Pending')}>Приеми поръчката</button>
+          )}
+          <button type="button" className="waiter-add-btn" disabled={busy}
+            onClick={() => onEdit(order)}>Редактирай</button>
+          <button type="button" className="waiter-add-btn" disabled={busy}
+            onClick={() => onStatus(order, 'Cancelled')}>Откажи</button>
+        </div>
+      )}
+    </article>
+  );
+}
 
+export default function WaiterDashboard() {
+  const { profile } = useAuth();
+  const ordersApi = useApiList(listOrders, profile.token, 10000);
+  const menuApi = useApiList(getActiveDishes, profile.token);
+  const liveStatus = useOrderUpdates({ token: profile.token, role: profile.role, onRefresh: ordersApi.refresh });
+  const orders = ordersApi.data;
+  const dishes = menuApi.data;
   const [view, setView] = useState('tasks');
-  const [selectedTable, setSelectedTable] = useState(5);
-  const [category, setCategory] = useState('Напитки');
+  const [selected, setSelected] = useState('');
+  const [tableInput, setTableInput] = useState('');
+  const [manualNumbers, setManualNumbers] = useState([]);
   const [query, setQuery] = useState('');
   const [drafts, setDrafts] = useState({});
+  const [edit, setEdit] = useState(null);
+  const [editCart, setEditCart] = useState([]);
+  const [editTableInput, setEditTableInput] = useState('');
   const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
   const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const mutationLock = useRef(false);
 
-  const tables = getWaiterTables(config, username);
-  const tableNumber = tables.includes(selectedTable) ? selectedTable : tables[0];
-  const cart = tableNumber ? (drafts[tableNumber] || []) : [];
-  const locked = Boolean(tableNumber && paymentRequestForTable(allOrders, tableNumber));
-  const allMine = openOrders(allOrders).filter((order) => tables.includes(order.tableNumber));
-  const tasks = getWaiterTasks(allOrders, tables);
-  const readyItems = readyForServing(allMine);
-  const currentBill = tableNumber ? openTableOrders(allOrders, tableNumber) : [];
-  const visibleDishes = searchMenu(dishes, { category, query }).filter((dish) => dish.isAvailable);
+  const tableNumber = selected && selected !== 'none' ? Number(selected) : null;
+  const hasUnassigned = selected === 'none' || orders.some((order) => order.tableNumber === null && isActiveOrder(order));
+  const tableNumbers = knownTableNumbers(orders, manualNumbers);
+  const newOrders = newWaiterOrders(orders);
+  const selectedOrders = selected ? activeOrdersAtTable(orders, tableNumber) : [];
+  const visibleDishes = dishes.filter((dish) => dish.isAvailable &&
+    dish.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const rawCart = edit ? editCart : (drafts[selected] || []);
+  // След обновяване на менюто кошницата използва актуалните наличности и цени.
+  const cart = synchronizeCart(rawCart, dishes);
+  const latestEdit = edit && orders.find((order) => order.id === edit.id);
+  const editChanged = Boolean(edit && latestEdit && !sameOrderForEdit(edit, latestEdit));
+  const editNumberValid = !edit || edit.tableNumber !== null || !editTableInput.trim() ||
+    parseTableNumber(editTableInput) !== null;
+  const cartLocked = busy || menuApi.loading || Boolean(menuApi.error);
+  const cannotSubmit = cartLocked || !cart.length || cart.some((item) => item.unavailable) ||
+    (!edit && tableNumber === null) || (edit && (editChanged || !editNumberValid || Boolean(ordersApi.error)));
 
-  function perform(action, message) {
+  function clearMessages() {
     setError('');
+    setFormError('');
     setNotice('');
-    try {
-      action();
-      setNotice(message);
-      return true;
-    } catch (cause) {
-      setError(cause?.message || 'Неуспешна операция.');
-      return false;
-    }
   }
 
-  function selectTable(number) {
-    // Кошниците са по маси — смяната не изтрива неизпратените артикули.
-    setSelectedTable(number);
-    setNotice('');
-    setError('');
+  function changeView(next) {
+    setView(next);
+    window.scrollTo(0, 0);
+  }
+
+  function discardEdit() {
+    if (edit && !window.confirm('Да прекратим ли редакцията без запис?')) return false;
+    setEdit(null);
+    setEditCart([]);
+    setEditTableInput('');
+    return true;
+  }
+
+  function chooseTable(key) {
+    if (busy || (key !== selected && !discardEdit())) return;
+    setSelected(key);
+    clearMessages();
+  }
+
+  function chooseManualTable(event) {
+    event.preventDefault();
+    const number = parseTableNumber(tableInput);
+    if (number === null) {
+      setError('Въведи положителен цял номер на маса.');
+      return;
+    }
+    if (busy || !discardEdit()) return;
+    setManualNumbers((previous) => [...new Set([...previous, number])]);
+    setSelected(String(number));
+    setTableInput('');
+    clearMessages();
+  }
+
+  function beginEdit(order) {
+    if (busy || !canWaiterEdit(order) || !discardEdit()) return;
+    setSelected(order.tableNumber === null ? 'none' : String(order.tableNumber));
+    setEdit(order);
+    setEditCart(cartFromOrder(order, dishes));
+    setEditTableInput(order.tableNumber === null ? '' : String(order.tableNumber));
+    setQuery('');
+    clearMessages();
+    changeView('tables-menu');
   }
 
   function updateCart(change) {
-    if (!tableNumber || locked) return;
-    setDrafts((previous) => {
-      const previousCart = previous[tableNumber] || [];
-      return { ...previous, [tableNumber]: change(previousCart) };
-    });
+    if (cartLocked || (!edit && tableNumber === null)) return;
+    if (edit) setEditCart((previous) => change(synchronizeCart(previous, dishes)));
+    else setDrafts((previous) => ({
+      ...previous,
+      [selected]: change(synchronizeCart(previous[selected] || [], dishes)),
+    }));
   }
 
-  function handleAddOrder() {
-    if (!tableNumber || !cart.length || locked) return;
-    const number = tableNumber;
-    const submittedCart = cart;
-    const success = perform(() => {
-      const id = `DEMO-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-      const order = createDemoOrder(submittedCart, { id, tableNumber: number, createdAt: new Date().toISOString() });
-      waiterAddOrder(order, username);
-    }, `Поръчката за маса №${number} е изпратена към бара и кухнята и е добавена към сметката.`);
-    if (success) {
-      setDrafts((previous) => ({ ...previous, [number]: [] }));
-      // Оставаме в „Маси и меню“, за да добавим още артикули при нужда.
-      window.scrollTo(0, 0);
+  async function perform(action, message, onSuccess = () => {}, reportError = setError) {
+    if (mutationLock.current) return;
+    mutationLock.current = true;
+    setBusy(true);
+    clearMessages();
+    try {
+      const result = await action();
+      onSuccess(result);
+      setNotice(message(result));
+    } catch (cause) {
+      reportError(cause.message || 'Неуспешна операция.');
+      menuApi.refresh();
+    } finally {
+      ordersApi.refresh();
+      mutationLock.current = false;
+      setBusy(false);
     }
   }
 
-  function confirmPayment(number) {
-    if (!window.confirm(`Получено ли е плащането за маса №${number}? Това ще затвори сметката и освободи масата.`)) return;
-    perform(() => waiterConfirmPayment(number, username), `Плащането за маса №${number} е потвърдено. Масата е свободна.`);
+  function handleStatus(order, status) {
+    if (busy || ordersApi.error || !canWaiterChangeStatus(order, status)) return;
+    if (status === 'Cancelled' && !window.confirm(`Да откажем ли поръчка №${order.id}?`)) return;
+    perform(() => changeOrderStatus(order.id, status, profile.token),
+      (saved) => `Поръчка №${saved.id} е ${status === 'Pending' ? 'приета' : 'отказана'}.`,
+      () => {
+        if (edit?.id === order.id) {
+          setEdit(null);
+          setEditCart([]);
+        }
+      });
   }
+
+  function submitCart() {
+    if (cannotSubmit || mutationLock.current) return;
+    const editing = edit;
+    const key = selected;
+    const number = editing
+      ? (editing.tableNumber ?? parseTableNumber(editTableInput))
+      : tableNumber;
+    if (!window.confirm(editing ? `Да запазим ли редакцията на поръчка №${editing.id}?` :
+      `Да изпратим ли поръчката за маса №${number} към кухнята?`)) return;
+
+    perform(async () => {
+      const items = orderItemsFromCart(cart);
+      if (editing) {
+        // Проверка за редакция или промяна на статуса от друго устройство.
+        const latest = await getOrderById(editing.id, profile.token);
+        if (!canWaiterEdit(latest) || !sameOrderForEdit(editing, latest)) {
+          throw new Error('Поръчката е променена. Отвори актуалната версия за редакция.');
+        }
+        return updateOrder(editing.id, { tableNumber: number, items }, profile.token);
+      }
+      try {
+        return await createOrder({ tableNumber: number, items }, profile.token);
+      } catch (cause) {
+        if (cause.status === 0 || cause.status >= 500) {
+          throw new Error(`${cause.message} Провери списъка с поръчки преди повторно изпращане.`);
+        }
+        throw cause;
+      }
+    }, (saved) => editing ? `Поръчка №${saved.id} е редактирана.` : `Поръчка №${saved.id} е изпратена към кухнята.`,
+    () => {
+      if (editing) {
+        setEdit(null);
+        setEditCart([]);
+        setEditTableInput('');
+        if (number !== null) {
+          setManualNumbers((previous) => [...new Set([...previous, number])]);
+          setSelected(String(number));
+        }
+      } else {
+        setDrafts((previous) => ({ ...previous, [key]: [] }));
+      }
+      window.scrollTo(0, 0);
+    }, setFormError);
+  }
+
+  const actionsDisabled = busy || ordersApi.loading || Boolean(ordersApi.error);
 
   return (
     <div className="waiter-app">
       <header className="waiter-heading">
         <div>
-          <span className="waiter-overline">Работен панел · {username}</span>
+          <span className="waiter-overline">Работен панел · {profile.username}</span>
           <h1>Сервитьорски панел</h1>
+          <LiveConnectionStatus status={liveStatus} />
         </div>
-        <span className="waiter-total-tables">{tables.length} маси</span>
+        <button type="button" className="waiter-add-btn" disabled={busy || ordersApi.loading}
+          onClick={ordersApi.refresh}>{ordersApi.loading ? 'Обновяване…' : 'Обнови'}</button>
       </header>
 
-      {/* Банерът остава видим, когато сервитьорът разглежда масите и менюто. */}
-      {view !== 'tasks' && tasks.newOrders.length > 0 && (
+      {view !== 'tasks' && newOrders.length > 0 && (
         <div className="waiter-new-alert" role="status">
-          <strong>🔔 {tasks.newOrders.length} нови поръчки за приемане</strong>
-          <button type="button" onClick={() => { setView('tasks'); window.scrollTo(0, 0); }}>
-            Виж и приеми
-          </button>
+          <strong>🔔 {newOrders.length} нови поръчки за приемане</strong>
+          <button type="button" onClick={() => changeView('tasks')}>Виж и приеми</button>
         </div>
       )}
 
       <nav className="waiter-tabs" aria-label="Раздели на сервитьорския панел">
         {VIEWS.map((tab) => (
-          <button type="button" key={tab.id}
-            className={view === tab.id ? 'is-current' : ''}
-            aria-current={view === tab.id ? 'page' : undefined}
-            onClick={() => { setView(tab.id); setError(''); setNotice(''); window.scrollTo(0, 0); }}>
+          <button type="button" key={tab.id} className={view === tab.id ? 'is-current' : ''}
+            aria-current={view === tab.id ? 'page' : undefined} onClick={() => changeView(tab.id)}>
             <span className="waiter-tab-icon" aria-hidden="true">{tab.icon}</span>
             <span>{tab.text}</span>
-            {tab.id === 'tasks' && (tasks.payments.length + readyItems.length + tasks.newOrders.length) > 0 && (
-              <span className="waiter-tab-count">{tasks.payments.length + readyItems.length + tasks.newOrders.length}</span>
-            )}
+            {tab.id === 'tasks' && newOrders.length > 0 && <span className="waiter-tab-count">{newOrders.length}</span>}
             {tab.id === 'tables-menu' && cartItemCount(cart) > 0 && <span className="waiter-tab-count">{cartItemCount(cart)}</span>}
           </button>
         ))}
@@ -163,131 +290,128 @@ export default function WaiterDashboard() {
 
       {notice && <p className="restora-workflow-notice" role="status">{notice}</p>}
       {error && <p className="restora-workflow-error" role="alert">{error}</p>}
+      {ordersApi.error && <p className="restora-workflow-error" role="alert">{ordersApi.error}</p>}
 
       {view === 'tasks' && (
-        <div className="waiter-sections">
-          <section className="waiter-section" aria-labelledby="waiter-new-title">
-            <div className="waiter-section-title"><h2 id="waiter-new-title">🔔 Нови поръчки</h2><span>{tasks.newOrders.length}</span></div>
-            {tasks.newOrders.length === 0 ? <p className="waiter-empty">Няма нови поръчки за приемане.</p> : (
-              tasks.newOrders.map((order) => (
-                <article className="waiter-task-card" key={order.id}>
-                  <div className="waiter-card-top"><strong>Маса №{order.tableNumber}</strong><span>{money(order.total)}</span></div>
-                  <p>{order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}</p>
-                  <button type="button" className="waiter-primary" onClick={() => perform(
-                    () => waiterAcceptOrder(order.id, username), `Поръчката за маса №${order.tableNumber} е приета.`,
-                  )}>Приеми поръчката</button>
-                </article>
-              ))
-            )}
-          </section>
-          <section className="waiter-section" aria-labelledby="waiter-ready-title">
-            <div className="waiter-section-title"><h2 id="waiter-ready-title">✅ За сервиране</h2><span>{readyItems.length}</span></div>
-            {readyItems.length === 0 ? <p className="waiter-empty">Все още няма готови артикули.</p> : (
-              readyItems.map((item) => (
-                <article className="waiter-task-card is-ready" key={`${item.orderId}-${item.id}`}>
-                  <div className="waiter-card-top"><strong>Маса №{item.tableNumber}</strong><small>{STATION_LABELS[item.station]}</small></div>
-                  <h3>{item.quantity} × {item.name}</h3>
-                  <button type="button" className="waiter-primary waiter-green" onClick={() => perform(
-                    () => waiterServeItem(item.orderId, item.id, username),
-                    `${item.quantity} × ${item.name} – маркирано като сервирано.`,
-                  )}>Маркирай като сервирано</button>
-                </article>
-              ))
-            )}
-          </section>
-
-          <section className="waiter-section" aria-labelledby="waiter-payments-title">
-            <div className="waiter-section-title"><h2 id="waiter-payments-title">💳 Плащания</h2><span>{tasks.payments.length}</span></div>
-            {tasks.payments.length === 0 ? <p className="waiter-empty">Няма заявки за плащане.</p> : (
-              tasks.payments.map(({ tableNumber: number, payment }) => (
-                <article className="waiter-task-card is-payment" key={number}>
-                  <div className="waiter-card-top"><strong>Маса №{number}</strong><span>{money(billTotal(openTableOrders(allOrders, number)))}</span></div>
-                  <p>{payment.method === 'cash' ? 'Плащане в брой' : 'Плащане с карта (външен ПОС терминал)'}</p>
-                  <button type="button" className="waiter-primary" onClick={() => confirmPayment(number)}>Потвърди получено плащане</button>
-                </article>
-              ))
-            )}
-          </section>
-        </div>
+        <section className="waiter-section" aria-labelledby="waiter-new-title">
+          <div className="waiter-section-title"><h2 id="waiter-new-title">🔔 Нови поръчки</h2><span>{newOrders.length}</span></div>
+          {ordersApi.loading && orders.length === 0 ? <p role="status">Зареждане на поръчките…</p> :
+            newOrders.length === 0 && !ordersApi.error ? <p className="waiter-empty">Няма нови поръчки за приемане.</p> :
+            newOrders.map((order) => <OrderCard key={order.id} order={order} busy={actionsDisabled} onStatus={handleStatus} onEdit={beginEdit} />)}
+        </section>
       )}
 
       {view === 'tables-menu' && (
         <div className="waiter-menu-view">
           <section className="waiter-section waiter-select-table">
-            <div className="waiter-section-title"><h2>Маси и меню</h2><span>{tables.length} маси</span></div>
-            {tables.length === 0 ? <p className="waiter-empty">Нямаш разпределени маси.</p> : (
-              <TablePicker tables={tables} value={tableNumber} onChange={(number) => selectTable(number)} orders={allOrders} />
+            <div className="waiter-section-title"><h2>Маси и меню</h2></div>
+            <form className="waiter-table-number-form" onSubmit={chooseManualTable}>
+              <label className="waiter-search-label" htmlFor="waiter-table-number">Номер на маса</label>
+              <div>
+                <input id="waiter-table-number" className="waiter-search" type="number" min="1" max="2147483647" step="1"
+                  value={tableInput} onChange={(event) => setTableInput(event.target.value)} disabled={busy}
+                  placeholder="Например 5" />
+                <button className="waiter-add-btn" type="submit" disabled={busy}>Избери</button>
+              </div>
+            </form>
+            <TablePicker numbers={tableNumbers} hasUnassigned={hasUnassigned} selected={selected}
+              orders={orders} onSelect={chooseTable} disabled={busy} />
+            {selected && (
+              <div className="waiter-selected-summary"><span>{tableLabel(tableNumber)}</span>
+                <strong>{selectedOrders.length} активни</strong></div>
             )}
-            {tableNumber && <div className="waiter-selected-summary">
-              <span>Маса №{tableNumber} · Текуща сметка</span>
-              <strong>{money(billTotal(currentBill))}</strong>
-            </div>}
-            {locked && <p className="restora-workflow-error">За тази маса е заявено плащане. Не могат да се добавят продукти.</p>}
           </section>
 
-          {tableNumber && <>
+          {selected && (
+            <section className="waiter-section">
+              <div className="waiter-section-title"><h2>Активни поръчки</h2><span>{selectedOrders.length}</span></div>
+              {selectedOrders.length === 0 && !ordersApi.error && <p className="waiter-empty">Няма активни поръчки за избраната маса.</p>}
+              {selectedOrders.map((order) => <OrderCard key={order.id} order={order} busy={actionsDisabled}
+                onStatus={handleStatus} onEdit={beginEdit} />)}
+            </section>
+          )}
+
+          {edit && (
+            <section className="waiter-section waiter-edit-banner">
+              <div className="waiter-section-title"><h2>Редакция на поръчка №{edit.id}</h2></div>
+              {editChanged && <p role="alert" className="restora-workflow-error">Поръчката е променена. Откажи редакцията и я отвори отново.</p>}
+              {edit.tableNumber === null && <>
+                <label htmlFor="waiter-edit-table" className="waiter-search-label">Номер на маса (по избор)</label>
+                <input id="waiter-edit-table" className="waiter-search" type="number" min="1" max="2147483647" step="1"
+                  value={editTableInput} disabled={busy} onChange={(event) => setEditTableInput(event.target.value)} />
+                {!editNumberValid && <p className="restora-workflow-error">Въведи положителен цял номер.</p>}
+              </>}
+              <button type="button" className="waiter-add-btn" disabled={busy}
+                onClick={() => { if (discardEdit()) clearMessages(); }}>Откажи редакцията</button>
+            </section>
+          )}
+
+          {(tableNumber !== null || edit) && <>
             <section className="waiter-section waiter-menu-catalog" aria-labelledby="waiter-menu-title">
-              <div className="waiter-section-title"><h2 id="waiter-menu-title">Меню</h2><small>Добави към маса №{tableNumber}</small></div>
+              <div className="waiter-section-title">
+                <h2 id="waiter-menu-title">Меню</h2>
+                <button type="button" className="waiter-add-btn" disabled={busy || menuApi.loading}
+                  onClick={menuApi.refresh}>Обнови</button>
+              </div>
               <label className="waiter-search-label" htmlFor="waiter-dish-search">Търси продукт</label>
               <input id="waiter-dish-search" className="waiter-search" type="search"
-                placeholder="Например капучино или супа…" value={query} onChange={(event) => setQuery(event.target.value)} />
-              <div className="waiter-categories" aria-label="Категории на менюто">
-                {TABLET_CATEGORIES.map((item) => (
-                  <button type="button" key={item} className={category === item ? 'is-current' : ''}
-                    aria-pressed={category === item}
-                    onClick={() => { setCategory(item); setQuery(''); }}>{item}</button>
-                ))}
-              </div>
-              {query && <p className="waiter-search-hint">Резултати от всички категории</p>}
-              <div className="waiter-dish-list">
-                {visibleDishes.length === 0 && <p className="waiter-empty">Няма намерени налични продукти.</p>}
-                {visibleDishes.map((dish) => (
-                  <article className="waiter-dish-card" key={dish.id}>
-                    <div className="waiter-dish-photo">
-                      {dish.imageUrl ? <img src={dish.imageUrl} alt={dish.name} /> : <span aria-hidden="true">{dish.station === 'BAR' ? '🥤' : '🍽️'}</span>}
-                    </div>
-                    <div className="waiter-dish-details"><h3>{dish.name}</h3><p>{dish.description}</p><strong>{money(dish.price)}</strong></div>
-                    <button type="button" className="waiter-add-btn" disabled={locked} aria-label={`Добави ${dish.name}`}
-                      onClick={() => updateCart((previous) => addToCart(previous, dish))}>+ Добави</button>
-                  </article>
-                ))}
-              </div>
+                placeholder="Име на ястие" value={query} onChange={(event) => setQuery(event.target.value)} />
+              {menuApi.loading ? <p role="status">Зареждане на менюто…</p> :
+                menuApi.error ? <p role="alert" className="restora-workflow-error">{menuApi.error}</p> :
+                <div className="waiter-dish-list">
+                  {visibleDishes.length === 0 && <p className="waiter-empty">Няма намерени налични продукти.</p>}
+                  {visibleDishes.map((dish) => (
+                    <article className="waiter-dish-card" key={dish.id}>
+                      <div className="waiter-dish-photo">
+                        {dish.imageUrl ? <img src={dish.imageUrl} alt={dish.name} loading="lazy" /> : <span aria-hidden="true">🍽️</span>}
+                      </div>
+                      <div className="waiter-dish-details"><h3>{dish.name}</h3><p>{dish.description}</p><strong>{money(dish.price)}</strong></div>
+                      <button type="button" className="waiter-add-btn" disabled={cartLocked} aria-label={`Добави ${dish.name}`}
+                        onClick={() => updateCart((previous) => addToCart(previous, dish))}>+ Добави</button>
+                    </article>
+                  ))}
+                </div>}
             </section>
 
             <section className="waiter-section waiter-cart" aria-labelledby="waiter-cart-title">
-              <div className="waiter-section-title"><h2 id="waiter-cart-title">Кошница</h2><span>{cartItemCount(cart)} бр.</span></div>
-              {cart.length === 0 ? <p className="waiter-empty">Избери продукти от менюто по-горе.</p> : (
+              <div className="waiter-section-title">
+                <h2 id="waiter-cart-title">{edit ? 'Позиции за запис' : 'Нова поръчка'}</h2><span>{cartItemCount(cart)} бр.</span>
+              </div>
+              {cart.length === 0 ? <p className="waiter-empty">Избери продукти от менюто.</p> :
                 <div className="waiter-cart-list">
                   {cart.map((item) => (
                     <div className="waiter-cart-item" key={item.dishId}>
-                      <div><strong>{item.name}</strong><small>{money(item.unitPrice * item.quantity)}</small></div>
+                      <div><strong>{item.name}</strong>
+                        {item.unavailable ? <small className="waiter-unavailable">Неналичен продукт — премахни го</small> :
+                          !edit && <small>{money(item.unitPrice * item.quantity)}</small>}
+                      </div>
                       <div className="waiter-quantity">
-                        <button type="button" disabled={locked} aria-label={`Намали ${item.name}`}
+                        <button type="button" disabled={cartLocked} aria-label={`Намали ${item.name}`}
                           onClick={() => updateCart((previous) => changeCartQuantity(previous, item.dishId, -1))}>−</button>
-                        <span aria-label={`${item.quantity} броя`}>{item.quantity}</span>
-                        <button type="button" disabled={locked} aria-label={`Увеличи ${item.name}`}
+                        <span>{item.quantity}</span>
+                        <button type="button" disabled={cartLocked || item.unavailable} aria-label={`Увеличи ${item.name}`}
                           onClick={() => updateCart((previous) => changeCartQuantity(previous, item.dishId, 1))}>+</button>
                       </div>
                     </div>
                   ))}
-                </div>
-              )}
+                </div>}
               <div className="waiter-cart-footer">
-                <div><span>За добавяне</span><strong>{money(cartTotal(cart))}</strong></div>
-                <button type="button" className="waiter-primary" disabled={cart.length === 0 || locked}
-                  onClick={handleAddOrder}>Изпрати към маса №{tableNumber}</button>
-                <small>Артикулите влизат в общата сметка и се изпращат към бара или кухнята.</small>
+                {!edit && !cart.some((item) => item.unavailable) && <div><span>Общо за новата поръчка</span><strong>{money(cartTotal(cart))}</strong></div>}
+                {formError && <p className="restora-workflow-error" role="alert">{formError}</p>}
+                <button type="button" className="waiter-primary" disabled={cannotSubmit} onClick={submitCart}>
+                  {busy ? 'Изпращане…' : edit ? 'Запази редакцията' : `Изпрати поръчка за маса №${tableNumber}`}
+                </button>
               </div>
             </section>
           </>}
         </div>
       )}
 
-      {view === 'tables-menu' && cartItemCount(cart) > 0 && <button type="button" className="waiter-floating-cart"
-        onClick={() => document.getElementById('waiter-cart-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
-        🛒 Кошница · {cartItemCount(cart)} бр. · {money(cartTotal(cart))}
-      </button>}
-      <p className="waiter-demo-footnote">Демонстрационни данни. За различни устройства са необходими backend API и SignalR.</p>
+      {view === 'tables-menu' && cartItemCount(cart) > 0 && (tableNumber !== null || edit) &&
+        <button type="button" className="waiter-floating-cart"
+          onClick={() => document.getElementById('waiter-cart-title')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>
+          🛒 {edit ? 'Редакция' : 'Кошница'} · {cartItemCount(cart)} бр.
+        </button>}
     </div>
   );
 }

@@ -1,4 +1,3 @@
-// Общи правила за формите. Не съдържат заявки към сървър и не записват пароли.
 
 export function validateLogin(values) {
   const errors = {};
@@ -40,29 +39,60 @@ export function validateRestaurantRegistration(values) {
   return errors;
 }
 
-// Чиста JavaScript функция: не зависи от React и може да бъде тествана самостоятелно.
-export function validateDish(values) {
+export function validatePriceAndTime(values) {
   const errors = {};
-  const name = String(values.name ?? '').trim();
   const price = String(values.price ?? '').trim();
-  const preparationMinutes = String(values.preparationMinutes ?? '').trim();
+  const time = String(values.preparationTimeMinutes ?? '').trim();
 
-  if (!name) errors.name = 'Въведи име на артикул.';
-  if (!['Предястия', 'Основни', 'Десерти', 'Напитки'].includes(values.category)) {
-    errors.category = 'Избери валидна категория.';
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(price) || !Number.isFinite(Number(price)) || Number(price) > 99999999.99) {
+    errors.price = 'Въведи цена от 0 до 99 999 999.99 с най-много 2 знака след десетичната точка.';
   }
-  if (!['BAR', 'KITCHEN'].includes(values.station)) {
-    errors.station = 'Избери бар или кухня.';
+  if (!/^\d+$/.test(time) || Number(time) < 1 || Number(time) > 2147483647) {
+    errors.preparationTimeMinutes = 'Въведи положително цяло число минути.';
   }
-  if (price === '' || !Number.isFinite(Number(price)) || Number(price) < 0) {
-    errors.price = 'Въведи валидна цена (0 или повече).';
+  return errors;
+}
+
+export function validateDish(values) {
+  const errors = validatePriceAndTime(values);
+  const name = String(values.name ?? '').trim();
+  const description = String(values.description ?? '').trim();
+  const imageUrl = String(values.imageUrl ?? '').trim();
+
+  if (!name || name.length > 200) errors.name = 'Въведи име до 200 символа.';
+  if (description.length > 2000) errors.description = 'Описанието може да бъде до 2000 символа.';
+  if (imageUrl) {
+    try {
+      const url = new URL(imageUrl);
+      if (imageUrl.length > 500 || !['http:', 'https:'].includes(url.protocol)) {
+        throw new Error('Invalid image URL');
+      }
+    } catch {
+      errors.imageUrl = 'Въведи валиден http:// или https:// адрес до 500 символа.';
+    }
   }
-  if (
-    preparationMinutes === '' ||
-    !Number.isInteger(Number(preparationMinutes)) ||
-    Number(preparationMinutes) <= 0
-  ) {
-    errors.preparationMinutes = 'Времето трябва да е положително цяло число.';
+  return errors;
+}
+
+export function validateCredentials(values) {
+  const errors = {};
+  if (!values.username?.trim()) errors.username = 'Въведи потребителско име.';
+  if (!values.password) errors.password = 'Въведи парола.';
+  return errors;
+}
+
+export function validateRegistration(values) {
+  const errors = {};
+  if (!/^[A-Za-z0-9._-]{3,24}$/.test(values.username?.trim() ?? '')) {
+    errors.username = 'Използвай 3–24 латински букви, цифри, точка, _ или -.';
+  }
+  if ((values.password ?? '').length < 8) {
+    errors.password = 'Паролата трябва да е поне 8 символа.';
+  }
+  if (!values.confirmPassword) {
+    errors.confirmPassword = 'Потвърди паролата.';
+  } else if (values.password !== values.confirmPassword) {
+    errors.confirmPassword = 'Двете пароли не съвпадат.';
   }
   return errors;
 }

@@ -1,88 +1,63 @@
-import { useState } from 'react';
-import { useDemoAuth } from '../../auth/DemoAuthContext.jsx';
-import { useDemoOrders } from '../../hooks/useDemoData.js';
-import { stationAdvanceItem } from '../../services/demoOrderStore.js';
-import { stationItems } from '../../utils/demoOrderWorkflow.js';
-import { OrderStatusBadge } from './PanelComponents.jsx';
-import '../../styles/workflow.css';
+import { ORDER_STATUS_LABELS, estimatedMinutesDisplay, formatOrderDate } from '../../utils/orders.js';
+import { kitchenOrderColumns, nextChefStatus } from '../../utils/kitchenOrders.js';
 
-const columns = [
-  { status: 'Pending', label: 'Чакащи' },
-  { status: 'InProgress', label: 'Приготвят се' },
-  { status: 'Ready', label: 'Готови' },
-];
+function KitchenOrderCard({ order, disabled, busyOrderId, onAdvance }) {
+  const estimate = estimatedMinutesDisplay(order);
+  const nextStatus = nextChefStatus(order.status);
 
-export default function StationOrderBoard({ station }) {
-  const orders = useDemoOrders();
-  const { profile } = useDemoAuth();
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const rows = stationItems(orders, station);
+  return (
+    <article className="restora-workflow-station-card restora-kitchen-order">
+      <div className="restora-kitchen-order-heading">
+        <h3>{order.tableNumber === null ? 'Без номер на маса' : `Маса №${order.tableNumber}`}</h3>
+        <strong>№{order.id}</strong>
+      </div>
+      <small className="restora-workflow-muted">{formatOrderDate(order.createdAt)}</small>
+      <span className={`restora-workflow-status restora-workflow-status--${order.status}`}>
+        {ORDER_STATUS_LABELS[order.status] ?? order.status}
+      </span>
 
-  function handleAdvance(row) {
-    setError('');
-    setNotice('');
-    try {
-      const nextStatus = row.status === 'Pending' ? 'В подготовка' : 'Готово';
-      stationAdvanceItem(row.orderId, row.id, station, profile.username);
-      setNotice(`${row.name} · маса №${row.tableNumber}: ${nextStatus}.`);
-    } catch (cause) {
-      setError(cause.message || 'Неуспешна промяна на артикула.');
-    }
-  }
+      <ul className="restora-kitchen-order-items">
+        {order.items.map((item) => (
+          <li key={item.dishId}>
+            <strong>{item.quantity} × {item.dishName}</strong>
+            <small>{item.preparationTimeMinutes} мин. за ястие</small>
+          </li>
+        ))}
+      </ul>
 
- return (
-  <div>
-    {notice && (
-      <p className="restora-workflow-notice" role="status">
-        {notice}
-      </p>
-    )}
+      {nextStatus && (
+        <>
+          <div className="restora-workflow-prediction">
+            {estimate === null ? 'Няма налична прогноза.' : <>Прогнозно време: <strong>{estimate} мин.</strong></>}
+          </div>
+          <button type="button" className="restora-workflow-btn" disabled={disabled}
+            onClick={() => onAdvance(order)}>
+            {busyOrderId === order.id ? 'Записване…' :
+              order.status === 'Pending' ? 'Започни приготвяне' : 'Завърши поръчката'}
+          </button>
+        </>
+      )}
+    </article>
+  );
+}
 
-    {error && (
-      <p className="restora-workflow-error" role="alert">
-        {error}
-      </p>
-    )}
+export default function StationOrderBoard({ orders, disabled, busyOrderId, loading, onAdvance }) {
+  const columns = kitchenOrderColumns(orders);
 
-    <div className="restora-workflow-board">
-      {columns.map(({ status, label }) => {
-        const list = rows.filter((row) => row.status === status);
-
-        return (
-          <section className="restora-workflow-column" key={status}>
-            <h2>{label} <span>{list.length}</span></h2>
-
-            {list.map((row) => (
-              <article
-                className="restora-workflow-station-card"
-                key={row.id}
-              >
-                <span className="restora-workflow-overline">
-                  Маса №{row.tableNumber} · {row.orderId}
-                </span>
-
-                <h3>{row.quantity} × {row.name}</h3>
-
-                <OrderStatusBadge item status={row.status} />
-
-                {row.status !== 'Ready' && (
-                  <button
-                    type="button"
-                    className="restora-workflow-btn"
-                    onClick={() => handleAdvance(row)}
-                  >
-                    {row.status === 'Pending'
-                      ? 'Започни приготвяне'
-                      : 'Маркирай готово'}
-                  </button>
-                )}
-              </article>
-            ))}
-          </section>
-        );
-      })}
+  return (
+    <div className="restora-workflow-board" aria-busy={loading}>
+      {columns.map(({ status, label, orders: list }) => (
+        <section className="restora-workflow-column" key={status} aria-label={label}>
+          <h2>{label} <span>{list.length}</span></h2>
+          {status === 'Completed' && <p className="restora-kitchen-completed-note">До 10 по дата на създаване</p>}
+          {list.length === 0 ? (
+            <p className="restora-workflow-column-empty">{loading ? 'Зареждане…' : 'Няма поръчки.'}</p>
+          ) : list.map((order) => (
+            <KitchenOrderCard key={order.id} order={order} disabled={disabled}
+              busyOrderId={busyOrderId} onAdvance={onAdvance} />
+          ))}
+        </section>
+      ))}
     </div>
-  </div>
-);
+  );
 }

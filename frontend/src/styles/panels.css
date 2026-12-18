@@ -71,12 +71,6 @@
     flex-direction: column
 }
 
-.restora-panel-demo-note {
-    font-size: .8rem;
-    color: #796d65;
-    margin: 0 0 20px;
-    line-height: 1.5
-}
 
 .restora-panel-main {
     width: min(1150px, 100%);

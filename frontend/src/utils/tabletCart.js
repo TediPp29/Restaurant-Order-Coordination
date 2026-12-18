@@ -1,14 +1,3 @@
-// Помощни функции за локалната демонстрация на клиентския таблет.
-// Тези функции не извършват API заявки и не обработват реални плащания.
-export const TABLET_CATEGORIES = Object.freeze([
-  'Напитки',
-  'Основни',
-  'Предястия',
-  'Десерти',
-]);
-
-export const DEMO_TABLE_NUMBER = 5;
-export const DEMO_ORDERS_KEY = 'restora-demo-orders-v1';
 
 export function addToCart(cart, dish) {
   if (!dish || !dish.isAvailable) return cart;
@@ -26,7 +15,6 @@ export function addToCart(cart, dish) {
       dishId: dish.id,
       name: dish.name,
       unitPrice: dish.price,
-      station: dish.station,
       quantity: 1,
     },
   ];
@@ -51,7 +39,6 @@ export function cartItemCount(cart) {
 }
 
 export function cartTotal(cart) {
-  // Сумираме в центове, за да не натрупваме грешки от дробни числа.
   const cents = cart.reduce(
     (total, item) => total + Math.round(item.unitPrice * 100) * item.quantity,
     0,
@@ -59,43 +46,21 @@ export function cartTotal(cart) {
   return cents / 100;
 }
 
-export function createDemoOrder(cart, { id, tableNumber, createdAt, clientSessionId }) {
-  if (!cart.length) throw new Error('Не може да бъде изпратена празна поръчка.');
-  if (!id || !Number.isInteger(tableNumber) || tableNumber < 1) {
-    throw new Error('Невалиден номер на поръчка или маса.');
+export function orderItemsFromCart(cart) {
+  if (!cart.length) throw new Error('Поръчката е празна.');
+  if (cart.some((item) => !Number.isInteger(item.dishId) || item.dishId < 1 ||
+      !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 2147483647)) {
+    throw new Error('Невалидни артикули или количества.');
   }
-
-  return {
-    id,
-    tableNumber,
-    createdAt,
-    ...(clientSessionId ? { clientSessionId } : {}),
-    status: 'New',
-    total: cartTotal(cart),
-    items: cart.map((item) => ({
-      id: `${id}-${item.dishId}`,
-      dishId: item.dishId,
-      name: item.name,
-      unitPrice: item.unitPrice,
-      quantity: item.quantity,
-      station: item.station,
-      status: 'Pending',
-    })),
-  };
+  return cart.map(({ dishId, quantity }) => ({ dishId, quantity }));
 }
 
-export function loadDemoOrders(storage) {
-  const raw = storage.getItem(DEMO_ORDERS_KEY);
-  if (!raw) return [];
-  const orders = JSON.parse(raw);
-  if (!Array.isArray(orders)) throw new Error('Невалиден формат на демо поръчките.');
-  return orders;
-}
-
-export function saveDemoOrder(storage, order) {
-  const orders = loadDemoOrders(storage);
-  if (orders.some((existing) => existing.id === order.id)) {
-    throw new Error('Поръчка с този номер вече съществува.');
-  }
-  storage.setItem(DEMO_ORDERS_KEY, JSON.stringify([...orders, order]));
+export function synchronizeCart(cart, dishes) {
+  const active = new Map(dishes.filter((dish) => dish.isAvailable).map((dish) => [dish.id, dish]));
+  return cart.map((item) => {
+    const dish = active.get(item.dishId);
+    return dish
+      ? { ...item, name: dish.name, unitPrice: dish.price, unavailable: false }
+      : { ...item, unavailable: true };
+  });
 }

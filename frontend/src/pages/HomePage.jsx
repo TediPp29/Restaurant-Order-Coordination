@@ -26,7 +26,7 @@ export default function HomePage() {
             className="button button-secondary"
             to="/register"
           >
-            Регистрация на ресторант
+            Регистрация на клиент
           </Link>
         </div>
       </div>
