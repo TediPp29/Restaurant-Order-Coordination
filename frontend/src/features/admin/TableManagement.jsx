@@ -1,349 +1,199 @@
-import { useState } from 'react';
-import { saveTableCount, saveWaiterCount, assignTableWaiter } from '../../services/demoTableStore.js';
-import { summarizeTables, waiterForTable, DEMO_WAITER_NAMES } from '../../utils/tableBilling.js';
-import { ITEM_STATUS_LABELS } from '../../utils/demoOrderWorkflow.js';
+import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../auth/AuthContext.jsx';
+import { useApiList } from '../../hooks/useApiList.js';
+import { useOrderUpdates } from '../../hooks/useOrderUpdates.js';
+import LiveConnectionStatus from '../../components/shared/LiveConnectionStatus.jsx';
+import { useKitchenState } from '../../hooks/useKitchenState.js';
+import { listOrders, setKitchenLoad } from '../../services/api.js';
+import { ORDER_STATUS_LABELS, formatOrderDate, isActiveOrder } from '../../utils/orders.js';
+import { isKitchenLoadLevel } from '../../utils/kitchenOrders.js';
+import { groupOrdersByTable, orderTiming, summarizeOrders, filterMonitoringOrders } from '../../utils/adminMonitoring.js';
+import KitchenLoadControls from '../../components/panels/KitchenLoadControls.jsx';
+import '../../styles/workflow.css';
 
-function money(amount) {
-  return `${amount.toFixed(2)} €`;
+const STATUS_FILTERS = [
+  ['active', 'Активни'],
+  ['above', 'Над прогнозата'],
+  ['New', 'Нови'],
+  ['Pending', 'Приети'],
+  ['InProgress', 'В подготовка'],
+  ['Completed', 'Завършени'],
+  ['Cancelled', 'Отказани'],
+  ['all', 'Всички'],
+];
+
+function Stat({ label, value, warning = false }) {
+  return (
+    <div className={`restora-panel-stat${warning ? ' restora-monitor-stat--warning' : ''}`}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+    </div>
+  );
 }
 
-export default function TableManagement({ orders, tableConfig }) {
-  const [tableCountDraft, setTableCountDraft] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [selectedNumber, setSelectedNumber] = useState(null);
-  const [notice, setNotice] = useState('');
-  const overview = summarizeTables(orders, tableConfig.count);
-  const visibleTables = overview.tables.filter((table) =>
-    filter === 'all' || (filter === 'occupied' ? table.occupied : !table.occupied)
-  );
-  const selectedTable = overview.tables.find((table) => table.number === selectedNumber) ?? null;
-
-  function updateTableCount(event) {
-    event.preventDefault();
-    try {
-      saveTableCount(tableCountDraft === '' ? tableConfig.count : Number(tableCountDraft), orders);
-      setTableCountDraft('');
-      setNotice('Броят на масите е запазен и панелите са обновени.');
-    } catch (cause) {
-      setNotice(cause.message || 'Невалиден брой маси.');
-    }
-  }
-
-  function updateAssignment(number, waiter) {
-    try {
-      assignTableWaiter(number, waiter);
-      setNotice(`Маса №${number} е възложена на ${waiter}.`);
-    } catch (cause) {
-      setNotice(cause.message || 'Неуспешна промяна.');
-    }
-  }
-
- return (
-  <div className="restora-admin-tables-page">
-    <section className="restora-panel-card restora-panel-card-spaced">
-      <div className="restora-admin-section-heading">
-        <div>
-          <h2>Състояние на масите в заведението</h2>
-        </div>
+function MonitoredOrder({ order, now }) {
+  const timing = orderTiming(order, now);
+  return (
+    <div className="restora-admin-bill-order">
+      <div className="restora-admin-bill-order-head">
+        <strong>Поръчка №{order.id}</strong>
+        <span className={`restora-workflow-status restora-workflow-status--${order.status}`}>
+          {ORDER_STATUS_LABELS[order.status] ?? order.status}
+        </span>
       </div>
+      <small className="restora-panel-muted">Създадена: {formatOrderDate(order.createdAt)}</small>
 
-      <div
-        className="restora-admin-table-stats"
-        aria-label="Обобщение на масите"
-      >
-        <div>
-          <span>Всички маси</span>
-          <strong>{tableConfig.count}</strong>
+      {isActiveOrder(order) && (
+        <div className={`restora-monitor-timing${timing.aboveEstimate ? ' is-over' : ''}`}>
+          <div><span>Изминало време</span><strong>{timing.elapsed === null ? '—' : `${timing.elapsed} мин.`}</strong></div>
+          <div><span>Текуща прогноза</span><strong>{timing.estimate === null ? '—' : `${timing.estimate} мин.`}</strong></div>
+          {timing.aboveEstimate && <p>⚠ Над текущата прогноза с {timing.over} мин.</p>}
         </div>
-
-        <div>
-          <span>Заети</span>
-          <strong>{overview.occupiedCount}</strong>
-        </div>
-
-        <div>
-          <span>Свободни</span>
-          <strong>{overview.freeCount}</strong>
-        </div>
-
-        <div>
-          <span>Неплатени сметки</span>
-          <strong>{money(overview.openTotal)}</strong>
-        </div>
-
-        <div>
-          <span>Заявено плащане</span>
-          <strong>{overview.awaitingPayment}</strong>
-        </div>
-
-        <div>
-          <span>Платено общо</span>
-          <strong>{money(overview.paidTotal)}</strong>
-        </div>
-      </div>
-    </section>
-
-    <section className="restora-panel-card restora-panel-card-spaced">
-      <h2>Настройки на заведението</h2>
-
-      <form
-        className="restora-admin-tables-form"
-        onSubmit={updateTableCount}
-      >
-        <div>
-          <label
-            className="restora-panel-label"
-            htmlFor="admin-table-count"
-          >
-            Брой маси
-          </label>
-
-          <input
-            id="admin-table-count"
-            className="restora-panel-input"
-            type="number"
-            min="1"
-            max="100"
-            value={tableCountDraft}
-            placeholder={String(tableConfig.count)}
-            onChange={(event) =>
-              setTableCountDraft(event.target.value)
-            }
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="restora-panel-primary-btn"
-        >
-          Запази броя маси
-        </button>
-      </form>
-
-      <div className="restora-admin-waiter-count">
-        <label
-          className="restora-panel-label"
-          htmlFor="admin-waiter-count"
-        >
-          Брой активни сервитьори
-        </label>
-
-        <select
-          id="admin-waiter-count"
-          className="restora-panel-input"
-          value={tableConfig.waiterCount}
-          onChange={(event) => {
-            try {
-              saveWaiterCount(Number(event.target.value));
-              setNotice('Броят сервитьори е актуализиран.');
-            } catch (cause) {
-              setNotice(cause.message || 'Грешка при запис.');
-            }
-          }}
-        >
-          {[1, 2, 3, 4, 5].map((number) => (
-            <option value={number} key={number}>
-              {number} сервитьор{number === 1 ? '' : 'и'}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {notice && (
-        <p className="restora-workflow-notice" role="status">
-          {notice}
-        </p>
       )}
-    </section>
 
-    <section className="restora-panel-card restora-panel-card-spaced">
-      <div className="restora-admin-section-heading">
-        <div>
-          <h2>Карта на масите</h2>
-        </div>
-
-        <div
-          className="restora-admin-filter"
-          role="group"
-          aria-label="Филтър за маси"
-        >
-          {[
-            ['all', 'Всички'],
-            ['occupied', 'Заети'],
-            ['free', 'Свободни'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={filter === value ? 'is-selected' : ''}
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="restora-admin-table-grid">
-        {visibleTables.map((table) => (
-          <article
-            key={table.number}
-            className={`restora-admin-table restora-admin-table-${table.occupied ? 'occupied' : 'free'}`}
-          >
-            <div className="restora-admin-table-top">
-              <strong>Маса №{table.number}</strong>
-
-              <span
-                className={`restora-admin-table-state ${table.occupied ? 'is-occupied' : 'is-free'}`}
-              >
-                {table.occupied ? 'Заета' : 'Свободна'}
-              </span>
-            </div>
-
-            <p className="restora-admin-table-amount">
-              {money(table.total)}
-            </p>
-
-            <p className="restora-panel-muted">
-              {table.orderCount} поръчки · {table.itemCount} порции
-            </p>
-
-            {table.paymentRequest && (
-              <p className="restora-admin-payment-flag">
-                🔔 Заявено плащане:{' '}
-                {table.paymentRequest.method === 'cash'
-                  ? 'в брой'
-                  : 'с карта'}
-              </p>
-            )}
-
-            <label htmlFor={`table-waiter-${table.number}`}>
-              Отговорен сервитьор
-            </label>
-
-            <select
-              id={`table-waiter-${table.number}`}
-              className="restora-panel-input"
-              value={waiterForTable(table.number, tableConfig)}
-              onChange={(event) =>
-                updateAssignment(table.number, event.target.value)
-              }
-            >
-              {DEMO_WAITER_NAMES
-                .slice(0, tableConfig.waiterCount)
-                .map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-            </select>
-
-            <button
-              type="button"
-              className="restora-panel-secondary-btn restora-admin-detail-btn"
-              onClick={() =>
-                setSelectedNumber((number) =>
-                  number === table.number ? null : table.number
-                )
-              }
-            >
-              {selectedNumber === table.number
-                ? 'Скрий сметката'
-                : 'Виж сметката'}
-            </button>
-          </article>
+      <ul className="restora-monitor-items">
+        {order.items.map((item) => (
+          <li key={item.dishId}>{item.quantity} × {item.dishName}</li>
         ))}
-      </div>
+      </ul>
+    </div>
+  );
+}
 
-      {visibleTables.length === 0 && (
-        <p className="restora-panel-muted">
-          Няма маси в избраното състояние.
-        </p>
-      )}
-    </section>
+export default function TableManagement() {
+  const { profile } = useAuth();
+  const ordersApi = useApiList(listOrders, profile.token, 10000);
+  const stateApi = useKitchenState(profile.token);
+  const [statusFilter, setStatusFilter] = useState('active');
+  const [tableFilter, setTableFilter] = useState('all');
+  const [now, setNow] = useState(Date.now);
+  const [savingLoad, setSavingLoad] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const loadLock = useRef(false);
 
-    {selectedTable && (
-      <section
-        className="restora-panel-card restora-panel-card-spaced restora-admin-table-detail"
-        aria-label={`Сметка на маса ${selectedTable.number}`}
-      >
-        <div className="restora-admin-section-heading">
-          <div>
-            <h2>
-              Маса №{selectedTable.number} ·{' '}
-              {selectedTable.occupied
-                ? 'Активна сметка'
-                : 'Свободна'}
-            </h2>
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 10000);
+    return () => clearInterval(timer);
+  }, []);
 
-            <p className="restora-panel-muted">
-              Отговорен сервитьор:{' '}
-              {waiterForTable(selectedTable.number, tableConfig)}
-            </p>
+  const orders = ordersApi.data;
+  const summary = summarizeOrders(orders, now);
+  const allGroups = groupOrdersByTable(orders);
+  const groups = groupOrdersByTable(filterMonitoringOrders(orders, statusFilter, tableFilter, now));
+  const isInitialLoad = ordersApi.loading && orders.length === 0;
+  const busy = savingLoad || stateApi.loading || ordersApi.loading;
+
+  function refresh() {
+    setNow(Date.now());
+    ordersApi.refresh();
+    stateApi.refresh();
+  }
+
+  const liveStatus = useOrderUpdates({ token: profile.token, role: profile.role, onRefresh: refresh });
+
+  async function changeLoad(level) {
+    if (loadLock.current || stateApi.loading || stateApi.error || !stateApi.data ||
+        !isKitchenLoadLevel(level) || stateApi.data.loadLevel === level) return;
+    loadLock.current = true;
+    setSavingLoad(true);
+    setError('');
+    setNotice('');
+    try {
+      await setKitchenLoad(level, profile.token);
+      setNotice('Натоварването е обновено. Прогнозите се преизчисляват от сървъра.');
+    } catch (cause) {
+      setError(cause.message || 'Натоварването не може да бъде променено.');
+    } finally {
+      refresh();
+      setSavingLoad(false);
+      loadLock.current = false;
+    }
+  }
+
+  return (
+    <div className="restora-monitor">
+      <header className="restora-admin-section-heading">
+        <div><h2>Маси и поръчки</h2><LiveConnectionStatus status={liveStatus} /></div>
+        <button type="button" className="restora-panel-secondary-btn" disabled={busy}
+          onClick={refresh}>{busy ? 'Обновяване…' : 'Обнови'}</button>
+      </header>
+
+      {notice && <p className="restora-workflow-notice" role="status">{notice}</p>}
+      {error && <p className="restora-workflow-error" role="alert">{error}</p>}
+      <KitchenLoadControls state={stateApi.data} loading={stateApi.loading}
+        error={stateApi.error} busy={savingLoad} onChange={changeLoad} />
+
+      {ordersApi.error ? (
+        <p className="restora-workflow-error" role="alert">{ordersApi.error}</p>
+      ) : isInitialLoad ? (
+        <p role="status">Зареждане на поръчките…</p>
+      ) : (
+        <>
+          <div className="restora-panel-stats restora-monitor-stats" aria-label="Обобщение на поръчките">
+            <Stat label="Активни поръчки" value={summary.active} />
+            <Stat label="Маси с активни поръчки" value={summary.activeTables} />
+            <Stat label="Над текущата прогноза" value={summary.aboveEstimate} warning={summary.aboveEstimate > 0} />
+            <Stat label="Всички поръчки" value={summary.total} />
+            <Stat label="Нови" value={summary.New} />
+            <Stat label="Приети" value={summary.Pending} />
+            <Stat label="В подготовка" value={summary.InProgress} />
+            <Stat label="Завършени" value={summary.Completed} />
           </div>
 
-          <button
-            type="button"
-            className="restora-panel-secondary-btn"
-            onClick={() => setSelectedNumber(null)}
-          >
-            Затвори
-          </button>
-        </div>
-
-        {selectedTable.activeOrders.length === 0 ? (
-          <p>Няма неплатени поръчки за тази маса.</p>
-        ) : (
-          <>
-            {selectedTable.activeOrders.map((order) => (
-              <div
-                className="restora-admin-bill-order"
-                key={order.id}
-              >
-                <div className="restora-admin-bill-order-head">
-                  <strong>Поръчка {order.id}</strong>
-
-                  <small>
-                    {new Date(order.createdAt).toLocaleString('bg-BG')}
-                    {' · '}
-                    {order.source === 'waiter'
-                      ? 'Сервитьор'
-                      : 'Таблет'}
-                  </small>
-                </div>
-
-                {order.items.map((item) => (
-                  <div
-                    className="restora-admin-bill-item"
-                    key={item.id}
-                  >
-                    <span>
-                      {item.quantity} × {item.name}{' '}
-                      <small>
-                        ({ITEM_STATUS_LABELS[item.status] ?? item.status})
-                      </small>
-                    </span>
-
-                    <strong>
-                      {money(
-                        Math.round((item.unitPrice ?? 0) * 100)
-                        * item.quantity / 100
-                      )}
-                    </strong>
-                  </div>
+          <section className="restora-panel-card restora-panel-card-spaced restora-monitor-results" aria-busy={ordersApi.loading}>
+            <div className="restora-admin-section-heading">
+              <h2>Поръчки по маси</h2>
+              <span className="restora-panel-muted">{groups.reduce((count, group) => count + group.orders.length, 0)} показани</span>
+            </div>
+            <div className="restora-monitor-filters">
+              <div>
+                <label className="restora-panel-label" htmlFor="monitor-status">Статус</label>
+                <select id="monitor-status" className="restora-panel-input" value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}>
+                  {STATUS_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="restora-panel-label" htmlFor="monitor-table">Маса</label>
+                <select id="monitor-table" className="restora-panel-input" value={tableFilter}
+                  onChange={(event) => setTableFilter(event.target.value)}>
+                  <option value="all">Всички маси</option>
+                  {allGroups.map(({ tableNumber }) => (
+                    <option key={tableNumber ?? 'none'} value={tableNumber ?? 'none'}>
+                      {tableNumber === null ? 'Без номер' : `Маса №${tableNumber}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p className="restora-panel-muted restora-monitor-explanation">
+              „Над прогнозата“ означава, че изминалите цели минути от създаването са повече от текущата прогноза.
+              Това е ориентир за възможно забавяне, а не измерено време на приготвяне.
+              {summary.withoutTiming > 0 && ` Без достатъчно данни за сравнение: ${summary.withoutTiming} активни поръчки.`}
+            </p>
+            {groups.length === 0 ? (
+              <div className="restora-monitor-empty">
+                <p>{orders.length ? 'Няма поръчки за избраните филтри.' : 'Все още няма регистрирани поръчки.'}</p>
+                {orders.length > 0 && <button type="button" className="restora-panel-secondary-btn"
+                  onClick={() => { setStatusFilter('all'); setTableFilter('all'); }}>Покажи всички</button>}
+              </div>
+            ) : (
+              <div className="restora-admin-table-grid restora-monitor-grid">
+                {groups.map((group) => (
+                  <article className="restora-panel-card restora-admin-table" key={group.tableNumber ?? 'none'}>
+                    <div className="restora-admin-table-top">
+                      <strong>{group.tableNumber === null ? 'Без номер на маса' : `Маса №${group.tableNumber}`}</strong>
+                      <span className="restora-panel-muted">{group.orders.length} поръчки</span>
+                    </div>
+                    {group.orders.map((order) => <MonitoredOrder key={order.id} order={order} now={now} />)}
+                  </article>
                 ))}
               </div>
-            ))}
-
-            <div className="restora-admin-bill-total">
-              <strong>Общо за плащане</strong>
-              <strong>{money(selectedTable.total)}</strong>
-            </div>
-          </>
-        )}
-      </section>
-    )}
-  </div>
-);
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
 }

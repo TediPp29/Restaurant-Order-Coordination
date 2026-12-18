@@ -1,0 +1,47 @@
+.restora-panel-account-info {
+  border: 1px solid #eadfda;
+  background: #fbf6f3;
+  border-radius: 12px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.restora-panel-account-info span,
+.restora-panel-account-info small {
+  font-size: .77rem;
+  color: #71655f;
+}
+
+.restora-panel-account-info strong {
+  font-size: 1.05rem;
+}
+
+.restora-panel-logout {
+  font: inherit;
+  margin-top: 15px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: 1px solid #c48d90;
+  color: #792f3c;
+  background: #fff;
+  font-weight: 700;
+  text-align: left;
+}
+
+.restora-panel-logout:hover {
+  background: #fff1ef;
+}
+
+.restora-panel-session-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.restora-panel-session-actions .restora-panel-logout {
+  margin-top: 0;
+}
+

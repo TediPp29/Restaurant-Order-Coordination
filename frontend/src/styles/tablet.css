@@ -1138,3 +1138,65 @@
     min-height: 36px;
   }
 }
+.restora-tablet-order-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.restora-tablet-real-order-header {
+  padding: 15px 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #faf6f2;
+}
+
+.restora-tablet-real-order-header small {
+  display: block;
+  color: #806f67;
+  margin-top: 4px;
+  font-size: .79rem;
+}
+
+.restora-tablet-order-status--New,
+.restora-tablet-order-status--Pending {
+  background: #fff2df;
+  color: #88511f;
+}
+
+.restora-tablet-order-status--InProgress {
+  background: #f4f0ff;
+  color: #4b346c;
+}
+
+.restora-tablet-order-status--Cancelled {
+  background: #f3edeb;
+  color: #75635c;
+}
+
+.restora-tablet-dish-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.restora-tablet-shell button:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+@media (max-width: 650px) {
+  .restora-tablet-orders-heading {
+    flex-wrap: wrap;
+  }
+
+  .restora-tablet-search-controls {
+    flex-wrap: wrap;
+  }
+}

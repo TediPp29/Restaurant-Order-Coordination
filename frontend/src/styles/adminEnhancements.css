@@ -243,3 +243,132 @@
         flex-direction: column
     }
 }
+.restora-monitor > .restora-admin-section-heading {
+    align-items: center;
+}
+
+.restora-monitor > .restora-admin-section-heading h2 {
+    margin: 0;
+    font-size: 1.3rem;
+}
+
+.restora-monitor-stats .restora-panel-stat {
+    padding: 16px;
+    min-width: 0;
+}
+
+.restora-monitor-stat--warning {
+    border-color: #e7b5a1;
+    background: #fff6ef;
+}
+
+.restora-monitor-stat--warning strong {
+    color: #a34428;
+}
+
+.restora-monitor-results {
+    padding: 20px;
+}
+
+.restora-monitor-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.restora-monitor-explanation {
+    margin: 12px 0 18px;
+}
+
+.restora-monitor-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+    align-items: start;
+}
+
+.restora-monitor-grid .restora-admin-bill-order {
+    display: block;
+    margin-bottom: 0;
+}
+
+.restora-monitor-grid .restora-admin-table {
+    padding: 17px;
+    min-width: 0;
+}
+
+.restora-monitor-grid .restora-workflow-status {
+    white-space: normal;
+    font-size: .73rem;
+}
+
+.restora-monitor-timing {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    border-radius: 9px;
+    background: #f5f0ff;
+    border: 1px solid #e3d8fa;
+    color: #553c79;
+    padding: 10px;
+    margin: 9px 0;
+}
+
+.restora-monitor-timing div {
+    display: grid;
+    gap: 4px;
+}
+
+.restora-monitor-timing span {
+    font-size: .74rem;
+}
+
+.restora-monitor-timing strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.restora-monitor-timing.is-over {
+    background: #fff0ed;
+    border-color: #eebdb6;
+    color: #9c302a;
+}
+
+.restora-monitor-timing p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.restora-monitor-items {
+    list-style: none;
+    padding: 0;
+    margin: 9px 0 0;
+    font-size: .9rem;
+}
+
+.restora-monitor-items li {
+    padding: 5px 0;
+    overflow-wrap: anywhere;
+}
+
+.restora-monitor-empty {
+    padding: 12px 0;
+}
+
+@media (max-width: 610px) {
+    .restora-monitor-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .restora-monitor-stats .restora-panel-stat {
+        padding: 12px;
+    }
+
+    .restora-monitor-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .restora-monitor-results {
+        padding: 13px;
+    }
+}

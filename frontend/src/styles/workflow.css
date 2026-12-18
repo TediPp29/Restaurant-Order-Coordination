@@ -519,3 +519,70 @@
     min-height: 45px;
     max-width: 100%
 }
+.restora-kitchen-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.restora-kitchen-order-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.restora-kitchen-order-heading > strong {
+    color: #926476;
+    font-size: .85rem;
+}
+
+.restora-kitchen-order-items {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid #f0e8e3;
+    border-bottom: 1px solid #f0e8e3;
+}
+
+.restora-kitchen-order-items li {
+    display: grid;
+    gap: 3px;
+    padding: 9px 0;
+    overflow-wrap: anywhere;
+}
+
+.restora-kitchen-order-items li + li {
+    border-top: 1px solid #f0e8e3;
+}
+
+.restora-kitchen-order-items small {
+    color: #76675f;
+    font-size: .78rem;
+}
+
+.restora-kitchen-order .restora-workflow-status {
+    white-space: normal;
+}
+
+.restora-kitchen-order .restora-workflow-prediction {
+    width: 100%;
+    margin: 0;
+}
+
+.restora-kitchen-completed-note {
+    grid-column: 1 / -1;
+    color: #76675f;
+    font-size: .78rem;
+    margin: 0 0 10px;
+}
+
+.restora-kitchen-load > .restora-workflow-error {
+    width: 100%;
+    margin: 0;
+}

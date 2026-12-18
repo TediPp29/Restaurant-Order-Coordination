@@ -1,413 +1,269 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../auth/AuthContext.jsx';
+import { getAdminDishes, saveAdminDish } from '../../services/api.js';
 import { validateDish } from '../../utils/validation.js';
-import { processDishImage } from '../../utils/dishImages.js';
+import MealImport from './MealImport.jsx';
 
 const emptyForm = {
-  name: '', description: '', category: 'Основни', station: 'KITCHEN',
-  price: '', preparationMinutes: '', isAvailable: true, imageUrl: '',
+  name: '',
+  description: '',
+  price: '',
+  preparationTimeMinutes: '',
+  imageUrl: '',
+  isAvailable: true,
 };
 
-const stationName = { BAR: 'Бар', KITCHEN: 'Кухня' };
-
-export default function MenuManagement({ dishes, setDishes }) {
+export default function MenuManagement() {
+  const { profile } = useAuth();
+  const [dishes, setDishes] = useState([]);
+  const [mode, setMode] = useState('menu');
+  const [search, setSearch] = useState('');
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [errors, setErrors] = useState({});
-  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef(null);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    setLoadError('');
+    getAdminDishes(profile.token, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setDishes(result);
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted) setLoadError(cause.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [profile.token, revision]);
 
   const filtered = dishes.filter((dish) =>
-    dish.name.toLocaleLowerCase('bg').includes(search.trim().toLocaleLowerCase('bg'))
+    dish.name.toLowerCase().includes(search.trim().toLowerCase())
   );
+  const writesDisabled = busy || loading || Boolean(loadError);
 
   function changeField(event) {
-    const { name, type, value, checked } = event.target;
-    setForm((old) => ({ ...old, [name]: type === 'checkbox' ? checked : value }));
-    setErrors((old) => ({ ...old, [name]: undefined }));
-    setNotice('');
-  }
-
-  async function handlePhotoChange(event) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    setErrors((previous) => ({ ...previous, imageUrl: undefined }));
-    try {
-      const imageUrl = await processDishImage(file);
-      setForm((previous) => ({ ...previous, imageUrl }));
-      setNotice('Снимката е готова за запазване. Натисни „Добави“ или „Запази редакцията“.');
-    } catch (cause) {
-      setErrors((previous) => ({ ...previous, imageUrl: cause.message || 'Неуспешно зареждане на снимката.' }));
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
+    const { name, value, checked, type } = event.target;
+    setForm((previous) => ({ ...previous, [name]: type === 'checkbox' ? checked : value }));
+    setErrors((previous) => ({ ...previous, [name]: undefined }));
+    setError('');
   }
 
   function resetForm() {
-    setForm({ ...emptyForm });
+    setForm(emptyForm);
     setEditingId(null);
     setErrors({});
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  }
-
-  function saveDish(event) {
-    event.preventDefault();
-    if (uploading) return;
-    const nextErrors = validateDish(form);
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return;
-
-    const updated = {
-      name: form.name.trim(),
-      description: form.description.trim(),
-      category: form.category,
-      station: form.station,
-      price: Number(form.price),
-      preparationMinutes: Number(form.preparationMinutes),
-      isAvailable: form.isAvailable,
-      imageUrl: form.imageUrl || '',
-    };
-
-    try {
-      if (editingId !== null) {
-        setDishes((current) => current.map((dish) =>
-          dish.id === editingId ? { ...dish, ...updated } : dish
-        ));
-        setNotice('Артикулът и снимката са обновени в менюто.');
-      } else {
-        setDishes((current) => [
-          ...current,
-          { id: Math.max(0, ...current.map((dish) => dish.id)) + 1, ...updated },
-        ]);
-        setNotice('Артикулът е добавен към менюто.');
-      }
-      resetForm();
-    } catch {
-      setErrors((previous) => ({ ...previous, imageUrl: 'Няма достатъчно място в браузъра за запис на менюто. Използвай по-малка снимка или премахни ненужни изображения.' }));
-      setNotice('');
-    }
+    setError('');
   }
 
   function editDish(dish) {
     setEditingId(dish.id);
     setForm({
-      name: dish.name, description: dish.description ?? '', category: dish.category,
-      station: dish.station, price: String(dish.price),
-      preparationMinutes: String(dish.preparationMinutes), isAvailable: dish.isAvailable,
+      name: dish.name,
+      description: dish.description ?? '',
+      price: String(dish.price),
+      preparationTimeMinutes: String(dish.preparationTimeMinutes),
       imageUrl: dish.imageUrl ?? '',
+      isAvailable: dish.isAvailable,
     });
     setErrors({});
+    setError('');
     setNotice('');
   }
 
-  function toggleAvailability(id) {
+  function updateList(saved) {
+    setDishes((previous) => {
+      const exists = previous.some((dish) => dish.id === saved.id);
+      return exists
+        ? previous.map((dish) => dish.id === saved.id ? saved : dish)
+        : [...previous, saved];
+    });
+  }
+
+  async function saveDish(event) {
+    event.preventDefault();
+    if (writesDisabled) return;
+    const nextErrors = validateDish(form);
+    setErrors(nextErrors);
+    setError('');
+    setNotice('');
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setBusy(true);
     try {
-      setDishes((current) => current.map((dish) =>
-        dish.id === id ? { ...dish, isAvailable: !dish.isAvailable } : dish
-      ));
-      setNotice('Наличността е променена в менюто.');
-    } catch {
-      setNotice('Промяната не можа да се запише.');
+      const saved = await saveAdminDish(form, profile.token, editingId);
+      updateList(saved);
+      setNotice(editingId === null ? 'Артикулът е добавен.' : 'Редакцията е запазена.');
+      resetForm();
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
     }
   }
 
-return (
-  <div className="restora-panel-admin-grid">
-    <section className="restora-panel-card">
-      <h2>Артикули в менюто</h2>
+  async function toggleAvailability(dish) {
+    if (writesDisabled) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const saved = await saveAdminDish({ ...dish, isAvailable: !dish.isAvailable }, profile.token, dish.id);
+      updateList(saved);
+      if (editingId === dish.id) {
+        setForm((previous) => ({ ...previous, isAvailable: saved.isAvailable }));
+      }
+      setNotice(saved.isAvailable ? 'Артикулът е активиран.' : 'Артикулът е деактивиран.');
+    } catch (cause) {
+      setError(cause.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
-      <label className="restora-panel-label" htmlFor="menu-search">
-        Търси по име
-      </label>
+  function fieldError(name) {
+    return errors[name] ? (
+      <span id={`dish-${name}-error`} className="restora-panel-error" role="alert">{errors[name]}</span>
+    ) : null;
+  }
 
-      <input
-        id="menu-search"
-        className="restora-panel-input"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
-
-      <div className="restora-panel-menu-list">
-        {filtered.length === 0 && <p>Няма намерени артикули.</p>}
-
-        {filtered.map((dish) => (
-          <article className="restora-panel-menu-row" key={dish.id}>
-            <div className="restora-admin-menu-entry">
-              {dish.imageUrl ? (
-                <img
-                  className="restora-admin-menu-thumb"
-                  src={dish.imageUrl}
-                  alt={`Снимка на ${dish.name}`}
-                  loading="lazy"
-                />
-              ) : (
-                <div
-                  className="restora-admin-menu-placeholder"
-                  aria-hidden="true"
-                >
-                  🍽️
-                </div>
-              )}
-
-              <div>
-                <strong>{dish.name}</strong>
-
-                <p>
-                  {dish.category} · {stationName[dish.station]} · {dish.price.toFixed(2)} €
-                </p>
-
-                <span
-                  className={
-                    dish.isAvailable
-                      ? 'restora-panel-available'
-                      : 'restora-panel-unavailable'
-                  }
-                >
-                  {dish.isAvailable ? 'Налично' : 'Деактивирано'}
-                </span>
-              </div>
-            </div>
-
-            <div className="restora-panel-actions">
-              <button
-                type="button"
-                className="restora-panel-secondary-btn"
-                onClick={() => editDish(dish)}
-              >
-                Редактирай
-              </button>
-
-              <button
-                type="button"
-                className="restora-panel-secondary-btn"
-                onClick={() => toggleAvailability(dish.id)}
-              >
-                {dish.isAvailable ? 'Деактивирай' : 'Активирай'}
-              </button>
-            </div>
-          </article>
-        ))}
+  return (
+    <div>
+      <div className="restora-panel-tabs" role="group" aria-label="Управление на менюто">
+        <button type="button" className={mode === 'menu' ? 'is-selected' : ''}
+          aria-pressed={mode === 'menu'} disabled={busy} onClick={() => setMode('menu')}>
+          Артикули
+        </button>
+        <button type="button" className={mode === 'import' ? 'is-selected' : ''}
+          aria-pressed={mode === 'import'} disabled={busy || loading} onClick={() => setMode('import')}>
+          Импорт от TheMealDB
+        </button>
       </div>
-    </section>
 
-    <section className="restora-panel-card">
-      <h2>
-        {editingId === null ? 'Нов артикул' : 'Редакция на артикул'}
-      </h2>
+      {mode === 'import' ? (
+        <MealImport dishes={dishes} onImported={updateList} />
+      ) : (
+        <>
+          {notice && <p className="restora-panel-success" role="status">{notice}</p>}
+          {error && <p className="restora-panel-error" role="alert">{error}</p>}
+          <div className="restora-panel-admin-grid">
+            <section className="restora-panel-card" aria-busy={loading}>
+              <div className="restora-admin-section-heading">
+                <h2>Артикули в менюто</h2>
+                <button className="restora-panel-secondary-btn" type="button"
+                  disabled={loading || busy} onClick={() => setRevision((value) => value + 1)}>
+                  Обнови
+                </button>
+              </div>
 
-      <form onSubmit={saveDish} className="restora-panel-form" noValidate>
-        <label className="restora-panel-label" htmlFor="dish-name">
-          Име *
-        </label>
+              <label className="restora-panel-label" htmlFor="menu-search">Търси по име</label>
+              <input id="menu-search" className="restora-panel-input" value={search}
+                onChange={(event) => setSearch(event.target.value)} placeholder="Име на артикул" />
 
-        <input
-          id="dish-name"
-          name="name"
-          className="restora-panel-input"
-          value={form.name}
-          onChange={changeField}
-          aria-invalid={Boolean(errors.name)}
-        />
+              <div className="restora-panel-menu-list">
+                {loading ? <p role="status">Зареждане на менюто…</p>
+                  : loadError ? <p className="restora-panel-error" role="alert">{loadError}</p>
+                  : filtered.length === 0 ? <p>Няма намерени артикули.</p>
+                  : filtered.map((dish) => (
+                    <article className="restora-panel-menu-row" key={dish.id}>
+                      <div className="restora-admin-menu-entry">
+                        {dish.imageUrl ? (
+                          <img className="restora-admin-menu-thumb" src={dish.imageUrl}
+                            alt={dish.name} loading="lazy" />
+                        ) : (
+                          <div className="restora-admin-menu-placeholder" aria-hidden="true">🍽️</div>
+                        )}
+                        <div>
+                          <strong>{dish.name}</strong>
+                          <p>{dish.price.toFixed(2)} € · {dish.preparationTimeMinutes} мин.</p>
+                          <span className={dish.isAvailable ? 'restora-panel-available' : 'restora-panel-unavailable'}>
+                            {dish.isAvailable ? 'Налично' : 'Деактивирано'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="restora-panel-actions">
+                        <button className="restora-panel-secondary-btn" type="button"
+                          disabled={writesDisabled} onClick={() => editDish(dish)}>Редактирай</button>
+                        <button className="restora-panel-secondary-btn" type="button"
+                          disabled={writesDisabled} onClick={() => toggleAvailability(dish)}>
+                          {dish.isAvailable ? 'Деактивирай' : 'Активирай'}
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+              </div>
+            </section>
 
-        {errors.name && (
-          <span role="alert" className="restora-panel-error">
-            {errors.name}
-          </span>
-        )}
+            <section className="restora-panel-card">
+              <h2>{editingId === null ? 'Нов артикул' : 'Редакция на артикул'}</h2>
+              <form className="restora-panel-form" onSubmit={saveDish} noValidate aria-busy={busy}>
+                <label className="restora-panel-label" htmlFor="dish-name">Име</label>
+                <input id="dish-name" name="name" className="restora-panel-input"
+                  value={form.name} onChange={changeField} maxLength={200} disabled={writesDisabled}
+                  aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'dish-name-error' : undefined} />
+                {fieldError('name')}
 
-        <label className="restora-panel-label" htmlFor="dish-description">
-          Описание
-        </label>
+                <label className="restora-panel-label" htmlFor="dish-description">Описание</label>
+                <textarea id="dish-description" name="description" rows="3" maxLength={2000}
+                  className="restora-panel-input" value={form.description} onChange={changeField}
+                  disabled={writesDisabled} aria-invalid={Boolean(errors.description)}
+                  aria-describedby={errors.description ? 'dish-description-error' : undefined} />
+                {fieldError('description')}
 
-        <textarea
-          id="dish-description"
-          name="description"
-          rows="2"
-          className="restora-panel-input"
-          value={form.description}
-          onChange={changeField}
-        />
+                <div className="restora-panel-form-split">
+                  <div>
+                    <label className="restora-panel-label" htmlFor="dish-price">Цена (€)</label>
+                    <input id="dish-price" name="price" type="number" min="0" step="0.01"
+                      className="restora-panel-input" value={form.price} onChange={changeField}
+                      disabled={writesDisabled} aria-invalid={Boolean(errors.price)}
+                      aria-describedby={errors.price ? 'dish-price-error' : undefined} />
+                    {fieldError('price')}
+                  </div>
+                  <div>
+                    <label className="restora-panel-label" htmlFor="dish-time">Време (мин.)</label>
+                    <input id="dish-time" name="preparationTimeMinutes" type="number" min="1" step="1"
+                      className="restora-panel-input" value={form.preparationTimeMinutes} onChange={changeField}
+                      disabled={writesDisabled} aria-invalid={Boolean(errors.preparationTimeMinutes)}
+                      aria-describedby={errors.preparationTimeMinutes ? 'dish-preparationTimeMinutes-error' : undefined} />
+                    {fieldError('preparationTimeMinutes')}
+                  </div>
+                </div>
 
-        <label className="restora-panel-label" htmlFor="dish-category">
-          Категория *
-        </label>
+                <label className="restora-panel-label" htmlFor="dish-image">URL на снимка</label>
+                <input id="dish-image" name="imageUrl" type="url" maxLength={500}
+                  className="restora-panel-input" placeholder="https://..." value={form.imageUrl}
+                  onChange={changeField} disabled={writesDisabled} aria-invalid={Boolean(errors.imageUrl)}
+                  aria-describedby={errors.imageUrl ? 'dish-imageUrl-error' : undefined} />
+                {fieldError('imageUrl')}
 
-        <select
-          id="dish-category"
-          name="category"
-          className="restora-panel-input"
-          value={form.category}
-          onChange={changeField}
-        >
-          {['Предястия', 'Основни', 'Десерти', 'Напитки'].map((category) => (
-            <option key={category}>{category}</option>
-          ))}
-        </select>
+                <label className="restora-panel-check">
+                  <input type="checkbox" name="isAvailable" checked={form.isAvailable}
+                    disabled={writesDisabled} onChange={changeField} />
+                  Налично за поръчване
+                </label>
 
-        {errors.category && (
-          <span role="alert" className="restora-panel-error">
-            {errors.category}
-          </span>
-        )}
-
-        <label className="restora-panel-label" htmlFor="dish-station">
-          Работна станция *
-        </label>
-
-        <select
-          id="dish-station"
-          name="station"
-          className="restora-panel-input"
-          value={form.station}
-          onChange={changeField}
-        >
-          <option value="KITCHEN">Кухня</option>
-          <option value="BAR">Бар</option>
-        </select>
-
-        {errors.station && (
-          <span role="alert" className="restora-panel-error">
-            {errors.station}
-          </span>
-        )}
-
-        <div className="restora-panel-form-split">
-          <div>
-            <label className="restora-panel-label" htmlFor="dish-price">
-              Цена (€) *
-            </label>
-
-            <input
-              id="dish-price"
-              name="price"
-              type="number"
-              min="0"
-              step="0.01"
-              className="restora-panel-input"
-              value={form.price}
-              onChange={changeField}
-            />
-
-            {errors.price && (
-              <span role="alert" className="restora-panel-error">
-                {errors.price}
-              </span>
-            )}
+                <div className="restora-panel-actions">
+                  <button type="submit" className="restora-panel-primary-btn" disabled={writesDisabled}>
+                    {busy ? 'Запазване…' : editingId === null ? 'Добави артикул' : 'Запази редакцията'}
+                  </button>
+                  {editingId !== null && (
+                    <button className="restora-panel-secondary-btn" type="button" disabled={busy}
+                      onClick={resetForm}>Откажи</button>
+                  )}
+                </div>
+              </form>
+            </section>
           </div>
-
-          <div>
-            <label className="restora-panel-label" htmlFor="dish-time">
-              Време (мин.) *
-            </label>
-
-            <input
-              id="dish-time"
-              name="preparationMinutes"
-              type="number"
-              min="1"
-              step="1"
-              className="restora-panel-input"
-              value={form.preparationMinutes}
-              onChange={changeField}
-            />
-
-            {errors.preparationMinutes && (
-              <span role="alert" className="restora-panel-error">
-                {errors.preparationMinutes}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <label className="restora-panel-label" htmlFor="dish-photo">
-          Снимка на артикула
-        </label>
-
-        <input
-          id="dish-photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="restora-panel-input"
-          ref={fileInputRef}
-          onChange={handlePhotoChange}
-          disabled={uploading}
-          aria-describedby="dish-photo-help"
-        />
-
-        <small id="dish-photo-help" className="restora-panel-muted">
-          JPG, PNG или WebP до 5 MB.
-        </small>
-
-        {uploading && <p role="status">Обработвам снимката…</p>}
-
-        {errors.imageUrl && (
-          <span role="alert" className="restora-panel-error">
-            {errors.imageUrl}
-          </span>
-        )}
-
-        {form.imageUrl && (
-          <div className="restora-admin-image-preview">
-            <img
-              src={form.imageUrl}
-              alt="Преглед на избраната снимка"
-            />
-
-            <button
-              type="button"
-              className="restora-panel-secondary-btn"
-              onClick={() =>
-                setForm((previous) => ({
-                  ...previous,
-                  imageUrl: ''
-                }))
-              }
-            >
-              Премахни снимката
-            </button>
-          </div>
-        )}
-
-        <label className="restora-panel-check">
-          <input
-            type="checkbox"
-            name="isAvailable"
-            checked={form.isAvailable}
-            onChange={changeField}
-          />
-          Налично за поръчване
-        </label>
-
-        <div className="restora-panel-actions">
-          <button
-            className="restora-panel-primary-btn"
-            type="submit"
-            disabled={uploading}
-          >
-            {editingId === null ? 'Добави артикул' : 'Запази редакцията'}
-          </button>
-
-          {editingId !== null && (
-            <button
-              type="button"
-              className="restora-panel-secondary-btn"
-              onClick={resetForm}
-            >
-              Откажи
-            </button>
-          )}
-        </div>
-      </form>
-
-      {notice && (
-        <p role="status" className="restora-panel-success">
-          {notice}
-        </p>
+        </>
       )}
-    </section>
-  </div>
-);
+    </div>
+  );
 }
