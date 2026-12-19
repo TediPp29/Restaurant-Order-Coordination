@@ -17,4 +17,12 @@ public class UserRepository : IUserRepository
 
     public async Task AddAsync(User user, CancellationToken ct = default) =>
         await _db.Users.AddAsync(user, ct);
+
+    public async Task<IReadOnlyList<User>> ListActiveAsync(CancellationToken ct = default) =>
+        await _db.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDeleted)
+            .OrderBy(u => u.Role)
+            .ThenBy(u => u.Username)
+            .ToListAsync(ct);
 }
