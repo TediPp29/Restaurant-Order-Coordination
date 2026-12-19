@@ -7,7 +7,7 @@ if (args.Length > 2)
 
 var inputPath = args.Length >= 1
     ? Path.GetFullPath(args[0])
-    : Path.Combine(FindRepositoryRoot(), "prediction_test_cases.csv");
+    : Path.Combine(FindPredictionDataDirectory(), "prediction_test_cases.csv");
 var outputDirectory = args.Length >= 2
     ? Path.GetFullPath(args[1])
     : Path.GetDirectoryName(inputPath)!;
@@ -48,17 +48,17 @@ Console.WriteLine($"Training cases: {splitIndex}");
 Console.WriteLine($"Testing cases: {records.Count - splitIndex}");
 Console.WriteLine($"Output directory: {outputDirectory}");
 
-static string FindRepositoryRoot()
+static string FindPredictionDataDirectory()
 {
     foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
     {
         for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "prediction_test_cases.csv")))
-                return directory.FullName;
+            if (File.Exists(Path.Combine(directory.FullName, "data", "prediction", "prediction_test_cases.csv")))
+                return Path.Combine(directory.FullName, "data", "prediction");
         }
     }
 
     throw new DirectoryNotFoundException(
-        "Could not locate prediction_test_cases.csv. Pass the input CSV path as the first argument.");
+        "Could not locate data/prediction/prediction_test_cases.csv. Pass the input CSV path as the first argument.");
 }
