@@ -987,3 +987,62 @@
     cursor: not-allowed;
     opacity: .6;
 }
+
+
+.waiter-ready-notifications {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 45;
+    display: grid;
+    gap: 8px;
+    width: min(390px, calc(100vw - 32px));
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.waiter-ready-notifications:empty {
+    pointer-events: none;
+}
+
+.waiter-ready-notification {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid #8ccca5;
+    border-radius: 12px;
+    background: #e9f8ee;
+    color: #15552e;
+    box-shadow: 0 4px 16px rgba(21, 85, 46, .18);
+    overflow-wrap: anywhere;
+}
+
+.waiter-ready-notification p {
+    margin: 5px 0 0;
+    font-size: .85rem;
+    color: #25643a;
+}
+
+.waiter-ready-notification button {
+    flex-shrink: 0;
+    padding: 9px 12px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: #216c3c;
+    color: #fff;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+}
+
+@media (max-width: 760px) {
+    .waiter-ready-notifications {
+        top: 72px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+    }
+}
