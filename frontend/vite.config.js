@@ -6,7 +6,7 @@ export default defineConfig({
   server: {
     // Listen on all interfaces so the container port can be reached from the host.
     host: '0.0.0.0',
-    port: 5173,
+    port: Number(process.env.DEV_SERVER_PORT || 5173),
     proxy: {
       // process.env.API_PROXY_TARGET set to api service in compose; otherwise fallback to local development server.
       '/api': {

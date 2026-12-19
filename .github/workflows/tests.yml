@@ -1,0 +1,39 @@
+name: Tests
+
+# Run on pushes to main and pull requests targeting main.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # Run backend xUnit tests on an Ubuntu-hosted runner.
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Copy the repository
+      - uses: actions/checkout@v4
+
+      # Install the .NET 10 SDK needed to restore, build, and test the backend.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - run: dotnet test backend/RestaurantOrderCoordination.slnx
+
+  # Install Node.js, then run frontend tests from the frontend directory.
+  frontend-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Install Node.js 22, which provides both node and npm.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - run: npm ci && npm test
+        working-directory: frontend
