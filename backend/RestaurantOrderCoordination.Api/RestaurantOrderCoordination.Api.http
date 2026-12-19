@@ -126,3 +126,31 @@ Authorization: Bearer {{loginManager.response.body.$.token}}
 Content-Type: application/json
 
 { "price": 12.50, "preparationTimeMinutes": 30 }
+
+### 23. Управителят създава клиентски профил за маса
+# @name createTable
+POST {{host}}/api/admin/users
+Authorization: Bearer {{loginManager.response.body.$.token}}
+Content-Type: application/json
+
+{ "username": "masa-9", "password": "Masa12345!", "role": "Customer" }
+
+### 24. Списък с всички профили (само управител)
+GET {{host}}/api/admin/users
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 25. Изтриване на профила от заявка 23 (очаква се 204)
+DELETE {{host}}/api/admin/users/{{createTable.response.body.$.id}}
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 26. Повторно изтриване на същия профил (очаква се 404)
+DELETE {{host}}/api/admin/users/{{createTable.response.body.$.id}}
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 27. Управителят не може да изтрие собствения си профил (очаква се 409)
+DELETE {{host}}/api/admin/users/{{loginManager.response.body.$.userId}}
+Authorization: Bearer {{loginManager.response.body.$.token}}
+
+### 28. Сервитьорът не може да изтрива профили (очаква се 403)
+DELETE {{host}}/api/admin/users/{{createTable.response.body.$.id}}
+Authorization: Bearer {{loginWaiter.response.body.$.token}}

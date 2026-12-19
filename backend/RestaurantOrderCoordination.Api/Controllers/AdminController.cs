@@ -46,6 +46,21 @@ public class AdminController : ControllerBase
     public async Task<ActionResult<UserDto>> CreateUser(CreateUserRequest request, CancellationToken ct) =>
         Ok(await _auth.CreateUserAsync(request, ct));
 
+    /// <summary>Всички профили: служители и клиентски профили на маси (без изтритите).</summary>
+    [HttpGet("users")]
+    public async Task<ActionResult<IReadOnlyList<UserDto>>> GetUsers(CancellationToken ct) =>
+        Ok(await _auth.GetUsersAsync(ct));
+
+    /// <summary>
+    /// Изтриване на профил (напуснал служител, премахната маса). 404 - няма такъв, 409 - собственият профил.
+    /// </summary>
+    [HttpDelete("users/{id:int}")]
+    public async Task<IActionResult> DeleteUser(int id, CancellationToken ct)
+    {
+        await _auth.DeleteUserAsync(id, User.ToActor(), ct);
+        return NoContent();
+    }
+
     /// <summary>Търсене на ястия в TheMealDB по име.</summary>
     [HttpGet("meals/search")]
     public async Task<ActionResult<IReadOnlyList<MealSearchResultResponse>>> SearchMeals(

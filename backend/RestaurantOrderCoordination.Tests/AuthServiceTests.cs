@@ -94,4 +94,84 @@ public class AuthServiceTests
         Assert.Equal(UserRole.Chef, user.Role);
         Assert.Equal(UserRole.Chef, Assert.Single(_store.Users).Role);
     }
+
+    [Fact]
+    public async Task GetUsers_ReturnsOnlyNotDeleted_OrderedByRoleThenName()
+    {
+        await _sut.CreateUserAsync(new CreateUserRequest("waiter2", "secret123", UserRole.Waiter));
+        await _sut.CreateUserAsync(new CreateUserRequest("table-1", "secret123", UserRole.Customer));
+        await _sut.CreateUserAsync(new CreateUserRequest("chef1", "secret123", UserRole.Chef));
+        await _sut.CreateUserAsync(new CreateUserRequest("waiter1", "secret123", UserRole.Waiter));
+        var gone = await _sut.CreateUserAsync(new CreateUserRequest("left", "secret123", UserRole.Waiter));
+        var boss = await _sut.CreateUserAsync(new CreateUserRequest("boss", "secret123", UserRole.Manager));
+        await _sut.DeleteUserAsync(gone.Id, new Actor(boss.Id, UserRole.Manager));
+
+        var users = await _sut.GetUsersAsync();
+
+        Assert.Equal(new[] { "chef1", "table-1", "boss", "waiter1", "waiter2" }, users.Select(u => u.Username));
+    }
+
+    [Fact]
+    public async Task DeleteUser_MarksProfileDeleted_ButKeepsTheRow()
+    {
+        var boss = await _sut.CreateUserAsync(new CreateUserRequest("boss", "secret123", UserRole.Manager));
+        var waiter = await _sut.CreateUserAsync(new CreateUserRequest("waiter1", "secret123", UserRole.Waiter));
+
+        await _sut.DeleteUserAsync(waiter.Id, new Actor(boss.Id, UserRole.Manager));
+
+        var stored = _store.Users.Single(u => u.Id == waiter.Id); // редът остава заради историята на поръчките
+        Assert.True(stored.IsDeleted);
+        Assert.Equal($"deleted-{waiter.Id}", stored.Username);
+    }
+
+    [Fact]
+    public async Task DeleteUser_OwnProfile_ThrowsConflict()
+    {
+        var boss = await _sut.CreateUserAsync(new CreateUserRequest("boss", "secret123", UserRole.Manager));
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _sut.DeleteUserAsync(boss.Id, new Actor(boss.Id, UserRole.Manager)));
+
+        Assert.False(_store.Users.Single().IsDeleted);
+    }
+
+    [Fact]
+    public async Task DeleteUser_UnknownOrAlreadyDeleted_ThrowsNotFound()
+    {
+        var boss = await _sut.CreateUserAsync(new CreateUserRequest("boss", "secret123", UserRole.Manager));
+        var table = await _sut.CreateUserAsync(new CreateUserRequest("table-5", "secret123", UserRole.Customer));
+        var actor = new Actor(boss.Id, UserRole.Manager);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.DeleteUserAsync(999, actor));
+
+        await _sut.DeleteUserAsync(table.Id, actor);
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.DeleteUserAsync(table.Id, actor));
+    }
+
+    [Fact]
+    public async Task Login_DeletedUser_IsRejected()
+    {
+        var boss = await _sut.CreateUserAsync(new CreateUserRequest("boss", "secret123", UserRole.Manager));
+        var waiter = await _sut.CreateUserAsync(new CreateUserRequest("waiter1", "secret123", UserRole.Waiter));
+        await _sut.DeleteUserAsync(waiter.Id, new Actor(boss.Id, UserRole.Manager));
+
+        // и със старото име, и с новото вътрешно име
+        await Assert.ThrowsAsync<AuthenticationFailedException>(() =>
+            _sut.LoginAsync(new LoginRequest("waiter1", "secret123")));
+        await Assert.ThrowsAsync<AuthenticationFailedException>(() =>
+            _sut.LoginAsync(new LoginRequest($"deleted-{waiter.Id}", "secret123")));
+    }
+
+    [Fact]
+    public async Task CreateUser_NameOfDeletedProfile_CanBeUsedAgain()
+    {
+        var boss = await _sut.CreateUserAsync(new CreateUserRequest("boss", "secret123", UserRole.Manager));
+        var table = await _sut.CreateUserAsync(new CreateUserRequest("table-5", "secret123", UserRole.Customer));
+        await _sut.DeleteUserAsync(table.Id, new Actor(boss.Id, UserRole.Manager));
+
+        var again = await _sut.CreateUserAsync(new CreateUserRequest("table-5", "another-pass", UserRole.Customer));
+
+        Assert.Equal("table-5", again.Username);
+        Assert.NotEqual(table.Id, again.Id);
+    }
 }

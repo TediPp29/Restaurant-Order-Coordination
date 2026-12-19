@@ -45,6 +45,13 @@ public class FakeUserRepository(InMemoryStore store) : IUserRepository
         store.Users.Add(user);
         return Task.CompletedTask;
     }
+
+    public Task<IReadOnlyList<User>> ListActiveAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<User>>(store.Users
+            .Where(u => !u.IsDeleted)
+            .OrderBy(u => u.Role.ToString(), StringComparer.Ordinal)
+            .ThenBy(u => u.Username, StringComparer.Ordinal)
+            .ToList());
 }
 
 public class FakeUnitOfWork : IUnitOfWork
