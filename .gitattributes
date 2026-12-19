@@ -1,0 +1,2 @@
+data/prediction/*.csv -text
+tools/PredictionEvaluation/Evaluate/Evaluate.cs -text
