@@ -18,6 +18,13 @@ export function newWaiterOrders(orders) {
   return newestOrders(orders.filter((order) => order.status === 'New'));
 }
 
+export function newlyCompletedOrders(previousOrders, currentOrders) {
+  if (previousOrders === null) return [];
+  const previous = new Map(previousOrders.map((order) => [order.id, order.status]));
+  return currentOrders.filter((order) =>
+    order.status === 'Completed' && previous.get(order.id) !== 'Completed');
+}
+
 export function knownTableNumbers(orders, manualNumbers = []) {
   return [...new Set([...orders.map((order) => order.tableNumber), ...manualNumbers]
     .filter((number) => Number.isInteger(number) && number > 0))].sort((a, b) => a - b);

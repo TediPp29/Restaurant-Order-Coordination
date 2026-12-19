@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useApiList } from '../../hooks/useApiList.js';
 import { useOrderUpdates } from '../../hooks/useOrderUpdates.js';
@@ -8,7 +8,7 @@ import { addToCart, changeCartQuantity, cartItemCount, cartTotal,
   orderItemsFromCart, synchronizeCart } from '../../utils/tabletCart.js';
 import { ORDER_STATUS_LABELS, isActiveOrder, estimatedMinutesDisplay, formatOrderDate } from '../../utils/orders.js';
 import { parseTableNumber, canWaiterEdit, canWaiterChangeStatus, newWaiterOrders,
-  knownTableNumbers, activeOrdersAtTable, cartFromOrder, sameOrderForEdit } from '../../utils/waiterOrders.js';
+  knownTableNumbers, activeOrdersAtTable, cartFromOrder, sameOrderForEdit, newlyCompletedOrders } from '../../utils/waiterOrders.js';
 import '../../styles/workflow.css';
 import '../../styles/waiterMobile.css';
 
@@ -100,6 +100,24 @@ export default function WaiterDashboard() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const mutationLock = useRef(false);
+  const previousOrders = useRef(null);
+  const [readyNotifications, setReadyNotifications] = useState([]);
+
+  useEffect(() => {
+    if (ordersApi.loading || ordersApi.error) return;
+    const completed = newlyCompletedOrders(previousOrders.current, orders);
+    previousOrders.current = orders;
+    if (completed.length > 0) {
+      setReadyNotifications((previous) => [
+        ...completed.filter((order) => !previous.some((item) => item.id === order.id)),
+        ...previous,
+      ]);
+    }
+  }, [orders, ordersApi.loading, ordersApi.error]);
+
+  function dismissReady(id) {
+    setReadyNotifications((previous) => previous.filter((order) => order.id !== id));
+  }
 
   const tableNumber = selected && selected !== 'none' ? Number(selected) : null;
   const hasUnassigned = selected === 'none' || orders.some((order) => order.tableNumber === null && isActiveOrder(order));
@@ -109,7 +127,6 @@ export default function WaiterDashboard() {
   const visibleDishes = dishes.filter((dish) => dish.isAvailable &&
     dish.name.toLowerCase().includes(query.trim().toLowerCase()));
   const rawCart = edit ? editCart : (drafts[selected] || []);
-  // След обновяване на менюто кошницата използва актуалните наличности и цени.
   const cart = synchronizeCart(rawCart, dishes);
   const latestEdit = edit && orders.find((order) => order.id === edit.id);
   const editChanged = Boolean(edit && latestEdit && !sameOrderForEdit(edit, latestEdit));
@@ -268,6 +285,20 @@ export default function WaiterDashboard() {
         <button type="button" className="waiter-add-btn" disabled={busy || ordersApi.loading}
           onClick={ordersApi.refresh}>{ordersApi.loading ? 'Обновяване…' : 'Обнови'}</button>
       </header>
+
+      <div className="waiter-ready-notifications" role="region" aria-label="Готови поръчки" aria-live="polite">
+        {readyNotifications.map((order) => (
+          <article className="waiter-ready-notification" key={order.id}>
+            <div>
+              <strong>✓ Поръчка №{order.id} е готова!</strong>
+              <p>{tableLabel(order.tableNumber)}</p>
+              <p>{order.items.map((item) => `${item.quantity} × ${item.dishName}`).join(', ')}</p>
+            </div>
+            <button type="button" onClick={() => dismissReady(order.id)}
+              aria-label={`Видях готова поръчка №${order.id}`}>Видях</button>
+          </article>
+        ))}
+      </div>
 
       {view !== 'tasks' && newOrders.length > 0 && (
         <div className="waiter-new-alert" role="status">
