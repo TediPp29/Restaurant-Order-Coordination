@@ -57,6 +57,14 @@ export function createManagedUser({ username, password, role }, token) {
   });
 }
 
+export function getManagedUsers(token, signal) {
+  return apiRequest('/api/admin/users', { token, signal });
+}
+
+export function deleteManagedUser(id, token) {
+  return apiRequest(`/api/admin/users/${id}`, { method: 'DELETE', token });
+}
+
 export function getAdminDishes(token, signal) {
   return apiRequest('/api/admin/dishes', { token, signal });
 }

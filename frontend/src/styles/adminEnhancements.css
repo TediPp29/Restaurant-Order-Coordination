@@ -372,3 +372,40 @@
         padding: 13px;
     }
 }
+
+.restora-admin-user-list {
+    display: grid;
+    gap: 10px;
+    list-style: none;
+    margin: 0;
+    padding: 0
+}
+
+.restora-admin-user-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 13px 15px;
+    border: 1px solid #e9e0d9;
+    border-radius: 12px
+}
+
+.restora-admin-user-row > div {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    overflow-wrap: anywhere
+}
+
+.restora-admin-user-delete {
+    color: #a22a20;
+    border-color: #e4b7a4
+}
+
+.restora-admin-user-delete:disabled,
+.restora-admin-user-row button:disabled {
+    opacity: .55;
+    cursor: not-allowed
+}

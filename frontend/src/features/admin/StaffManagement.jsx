@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { PANEL_LABELS, reservedTabletUsername, tabletUsername, tabletTableNumber } from '../../auth/roles.js';
-import { createManagedUser } from '../../services/api.js';
+import { createManagedUser, getManagedUsers, deleteManagedUser } from '../../services/api.js';
+import { useApiList } from '../../hooks/useApiList.js';
 import { validateRegistration } from '../../utils/validation.js';
 
 const STAFF_ROLES = ['Waiter', 'Chef', 'Manager'];
@@ -22,6 +23,17 @@ export default function StaffManagement({ tablet = false }) {
   const [created, setCreated] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const usersApi = useApiList(getManagedUsers, profile.token);
+  const [deletingId, setDeletingId] = useState(null);
+  const [listError, setListError] = useState('');
+  const [listNotice, setListNotice] = useState('');
+  const busy = submitting || deletingId !== null;
+
+  const users = usersApi.data.filter((user) =>
+    tablet ? tabletTableNumber(user) !== null : STAFF_ROLES.includes(user.role)
+  );
+  if (tablet) users.sort((a, b) => tabletTableNumber(a) - tabletTableNumber(b));
+
   const fixedUsername = tablet ? tabletUsername(values.tableNumber) : null;
 
   function handleChange(event) {
@@ -33,7 +45,7 @@ export default function StaffManagement({ tablet = false }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (submitting) return;
+    if (busy) return;
     const username = tablet ? fixedUsername : values.username;
     const role = tablet ? 'Customer' : values.role;
     const nextErrors = validateRegistration({ ...values, username });
@@ -50,17 +62,40 @@ export default function StaffManagement({ tablet = false }) {
 
     setSubmitting(true);
     setCreated(null);
+    setListNotice('');
+    setListError('');
     const { password } = values;
 
     try {
       const user = await createManagedUser({ username, password, role }, profile.token);
       setCreated(user);
+      usersApi.refresh();
       setValues({ ...initialValues, role: tablet ? initialValues.role : role });
     } catch (cause) {
       setError(cause.message || 'Профилът не може да бъде създаден.');
       setValues((previous) => ({ ...previous, password: '', confirmPassword: '' }));
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleDelete(user) {
+    if (busy || usersApi.loading || usersApi.error || user.id === profile.userId) return;
+    if (!window.confirm(`Да изтрием ли профила ${user.username}?`)) return;
+
+    setDeletingId(user.id);
+    setListError('');
+    setListNotice('');
+    try {
+      await deleteManagedUser(user.id, profile.token);
+      if (created?.id === user.id) setCreated(null);
+      setListNotice(`Профилът ${user.username} е изтрит.`);
+      usersApi.refresh();
+    } catch (cause) {
+      setListError(cause.message || 'Профилът не може да бъде изтрит.');
+      if (cause.status === 404) usersApi.refresh();
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -73,6 +108,7 @@ export default function StaffManagement({ tablet = false }) {
   }
 
   return (
+    <>
     <section className="restora-panel-card">
       <h2>{tablet ? 'Нов клиентски таблет' : 'Нов служебен профил'}</h2>
       <form className="restora-panel-form" onSubmit={handleSubmit} noValidate aria-busy={submitting}>
@@ -80,7 +116,7 @@ export default function StaffManagement({ tablet = false }) {
           <>
             <label className="restora-panel-label" htmlFor="staff-table-number">Номер на маса</label>
             <input id="staff-table-number" name="tableNumber" type="number" min="1" max="2147483647" step="1"
-              className="restora-panel-input" disabled={submitting} value={values.tableNumber}
+              className="restora-panel-input" disabled={busy} value={values.tableNumber}
               onChange={handleChange} aria-invalid={Boolean(errors.tableNumber)}
               aria-describedby={errors.tableNumber ? 'staff-tableNumber-error' : undefined} />
             {fieldError('tableNumber')}
@@ -94,7 +130,7 @@ export default function StaffManagement({ tablet = false }) {
           <>
             <label className="restora-panel-label" htmlFor="staff-username">Потребителско име</label>
             <input id="staff-username" name="username" className="restora-panel-input"
-              autoComplete="off" disabled={submitting} value={values.username}
+              autoComplete="off" disabled={busy} value={values.username}
               onChange={handleChange} aria-invalid={Boolean(errors.username)}
               aria-describedby={errors.username ? 'staff-username-error' : 'staff-username-help'} />
             <small id="staff-username-help" className="restora-panel-muted">3–24 латински букви, цифри, точка, _ или -.</small>
@@ -102,7 +138,7 @@ export default function StaffManagement({ tablet = false }) {
 
             <label className="restora-panel-label" htmlFor="staff-role">Роля</label>
             <select id="staff-role" name="role" className="restora-panel-input"
-              disabled={submitting} value={values.role} onChange={handleChange}
+              disabled={busy} value={values.role} onChange={handleChange}
               aria-invalid={Boolean(errors.role)}
               aria-describedby={errors.role ? 'staff-role-error' : undefined}>
               {STAFF_ROLES.map((role) => (
@@ -117,7 +153,7 @@ export default function StaffManagement({ tablet = false }) {
 
         <label className="restora-panel-label" htmlFor="staff-password">Парола</label>
         <input id="staff-password" name="password" type="password" className="restora-panel-input"
-          autoComplete="new-password" disabled={submitting} value={values.password}
+          autoComplete="new-password" disabled={busy} value={values.password}
           onChange={handleChange} aria-invalid={Boolean(errors.password)}
           aria-describedby={errors.password ? 'staff-password-error' : 'staff-password-help'} />
         <small id="staff-password-help" className="restora-panel-muted">Минимум 8 символа.</small>
@@ -125,13 +161,13 @@ export default function StaffManagement({ tablet = false }) {
 
         <label className="restora-panel-label" htmlFor="staff-password-confirm">Повтори паролата</label>
         <input id="staff-password-confirm" name="confirmPassword" type="password" className="restora-panel-input"
-          autoComplete="new-password" disabled={submitting} value={values.confirmPassword}
+          autoComplete="new-password" disabled={busy} value={values.confirmPassword}
           onChange={handleChange} aria-invalid={Boolean(errors.confirmPassword)}
           aria-describedby={errors.confirmPassword ? 'staff-confirmPassword-error' : undefined} />
         {fieldError('confirmPassword')}
 
         <div className="restora-panel-actions">
-          <button type="submit" className="restora-panel-primary-btn" disabled={submitting}>
+          <button type="submit" className="restora-panel-primary-btn" disabled={busy}>
             {submitting ? 'Създаване…' : tablet ? 'Създай таблет' : 'Създай профил'}
           </button>
         </div>
@@ -144,5 +180,46 @@ export default function StaffManagement({ tablet = false }) {
         </p>
       )}
     </section>
+
+    <section className="restora-panel-card restora-panel-card-spaced"
+      aria-busy={usersApi.loading || deletingId !== null}>
+      <div className="restora-admin-section-heading">
+        <h2>{tablet ? 'Регистрирани клиентски таблети' : 'Регистриран персонал'}</h2>
+        <button type="button" className="restora-panel-secondary-btn"
+          disabled={busy || usersApi.loading} onClick={usersApi.refresh}>Обнови</button>
+      </div>
+      {usersApi.loading && <p role="status">Зареждане…</p>}
+      {usersApi.error && <p className="restora-panel-error" role="alert">{usersApi.error}</p>}
+      {!usersApi.loading && !usersApi.error && users.length === 0 && (
+        <p className="restora-panel-muted">{tablet ? 'Няма регистрирани таблети.' : 'Няма регистрирани служители.'}</p>
+      )}
+      {!usersApi.error && users.length > 0 && (
+        <ul className="restora-admin-user-list">
+          {users.map((user) => (
+            <li className="restora-admin-user-row" key={user.id}>
+              <div>
+                <strong>{user.username}</strong>
+                <span className="restora-panel-muted">
+                  {tablet ? `Маса №${tabletTableNumber(user)}` : user.role === 'Chef' ? 'Готвач' : PANEL_LABELS[user.role]}
+                </span>
+              </div>
+              {user.id === profile.userId ? (
+                <span className="restora-panel-muted">Текущ профил</span>
+              ) : (
+                <button type="button" className="restora-panel-secondary-btn restora-admin-user-delete"
+                  disabled={busy || usersApi.loading}
+                  aria-label={`Изтрий профил ${user.username}`}
+                  onClick={() => handleDelete(user)}>
+                  {deletingId === user.id ? 'Изтриване…' : 'Изтрий'}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {listError && <p className="restora-panel-error" role="alert">{listError}</p>}
+      {listNotice && <p className="restora-panel-success" role="status">{listNotice}</p>}
+    </section>
+    </>
   );
 }
